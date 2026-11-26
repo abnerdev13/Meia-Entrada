@@ -131,8 +131,15 @@ a.poster:hover{transform:translateY(-4px)}
 .hbar{display:grid;grid-template-columns:minmax(80px,40%) minmax(0,1fr) 2.5em;gap:10px;align-items:center;font-size:.86rem}
 .hbar i{display:block;height:12px;background:var(--accent);border-radius:0 4px 4px 0}
 .hbar b{font:500 .8rem var(--f-mono);text-align:right}
+.favs .btn{white-space:normal;text-align:center}
 .favs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:640px}
 .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ficha>.col-poster{gap:10px}
+.opcoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+.opcao{aspect-ratio:2/3;padding:0;border:3px solid transparent;border-radius:8px;overflow:hidden;background:var(--surface-2);cursor:pointer}
+.opcao img{width:100%;height:100%;object-fit:cover;display:block}
+.opcao[aria-pressed="true"]{border-color:var(--accent)}
+input[type=file]{max-width:100%}
 .creditos{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .creditos img{height:14px}
 .slot{aspect-ratio:2/3;border:2px dashed var(--line);border-radius:6px;background:none;cursor:pointer;color:var(--muted);font-size:1.6rem}
@@ -150,7 +157,8 @@ dialog form{display:flex;flex-direction:column;gap:14px}
 footer{border-top:1px solid var(--line);padding-block:20px 32px}
 @media (max-width:720px){
   .hero,.ficha,.sorteio{grid-template-columns:minmax(0,1fr)}
-  .ficha>.poster,.sorteio>div:first-child{max-width:210px;justify-self:center}
+  .sorteio>div:first-child{max-width:210px;justify-self:center}
+  .ficha>.col-poster{width:210px;max-width:100%;justify-self:center}
   .numeros{grid-template-columns:repeat(2,minmax(0,1fr))}
   .grade{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 10px}
   nav{flex-basis:100%}
@@ -269,7 +277,7 @@ const slug = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replac
 const BASE = BASE_RAW.trim().split("\n").map(l=>{const [t,o,a,d,p,m,g,s]=l.split("|");return {id:slug(t)+"-"+a,t,o,a:+a,d,p,m:+m,g:g.split(","),s}});
 
 /* ---------- estado ---------- */
-const vazio = () => ({v:1,filmes:{},diario:[],listas:[],fav:[],meta:0,extras:[],apoios:[]});
+const vazio = () => ({capas:{},v:1,filmes:{},diario:[],listas:[],fav:[],meta:0,extras:[],apoios:[]});
 const S = {uid:"local",eu:vazio(),busca:null,pop:null,falha:{},
   f:{q:"",g:"",dec:"",pais:"",st:"",ord:"ano-desc"}, sort:{fonte:"naovistos",g:"",max:"",res:null,girando:false},
   spoilers:new Set(), confirmar:""};
@@ -290,6 +298,7 @@ function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeou
 /* ---------- validação dos dados compartilhados ---------- */
 const ID = /^[a-z0-9-]{1,90}$/, CH = /^[a-z0-9]{1,24}$/;
 const capa = v => typeof v==="string" && /^\/[A-Za-z0-9._-]{1,80}$/.test(v) ? v : "";
+const imagemValida = v => typeof v==="string" && v.length<250000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v);
 const txt = (v,n) => typeof v==="string" ? v.slice(0,n) : "";
 const nt = v => typeof v==="number" && v>=.5 && v<=5 ? Math.round(v*2)/2 : 0;
 const arr = (v,n) => Array.isArray(v) ? v.slice(0,n) : [];
@@ -304,6 +313,8 @@ function limpar(d){
   r.meta=Math.max(0,Math.min(2000,Math.floor(+d.meta||0)));
   r.extras=arr(d.extras,3000).map(obj).filter(f=>typeof f.id==="string"&&/^(x|tmdb)-/.test(f.id)&&ID.test(f.id)&&txt(f.t,120))
     .map(f=>({id:f.id,t:txt(f.t,120),o:txt(f.o,120),a:Math.floor(+f.a)||0,d:txt(f.d,120),p:txt(f.p,60),m:Math.max(0,Math.min(1000,Math.floor(+f.m||0))),g:arr(f.g,4).filter(g=>GENEROS.includes(g)),s:txt(f.s,1500),pp:capa(f.pp),vm:+f.vm||0,vc:+f.vc||0}));
+  for(const [k,v] of Object.entries(obj(d.capas))){ if(!ID.test(k))continue; const x=obj(v);
+    if(capa(x.pp))r.capas[k]={pp:x.pp}; else if(imagemValida(x.img))r.capas[k]={img:x.img}; else if(x.arte===true)r.capas[k]={arte:true}; }
   r.apoios=arr(d.apoios,2000).filter(a=>typeof a==="string"&&a.length<300);
   return r;
 }
@@ -443,9 +454,11 @@ function arte(h,a,b){
 function poster(f,link=true){
   const h=hash(f.id),[bg,a,b,ink]=PALETAS[h%PALETAS.length];
   const tag=link?"a":"div";
-  const pp=capa(f.pp||CAPAS[f.id]?.pp);
-  const img=pp?`<img src="https://image.tmdb.org/t/p/w342${pp}" alt="" loading="lazy" onerror="this.remove()">`:"";
-  const buscar=!pp&&BASE_IDS.has(f.id)&&!CAPAS[f.id]?`data-capa="${f.id}"`:"";
+  const minha=S.eu.capas[f.id];
+  const pp=minha?capa(minha.pp):capa(f.pp||CAPAS[f.id]?.pp);
+  const fonte=minha?.img||(pp?`https://image.tmdb.org/t/p/w342${pp}`:"");
+  const img=fonte?`<img src="${fonte}" alt="" loading="lazy" onerror="this.remove()">`:"";
+  const buscar=!minha&&!pp&&BASE_IDS.has(f.id)&&!CAPAS[f.id]?`data-capa="${f.id}"`:"";
   return `<${tag} class="poster" ${buscar} ${link?`href="#filme-${f.id}"`:""} style="background:${bg};color:${ink}" title="${esc(f.t)} (${f.a||"s/ano"})">${arte(h,a,b)}<div class="t"><b>${esc(f.t)}</b><span>${f.a||""} · ${esc(f.d)}</span></div>${img}</${tag}>`;
 }
 function cartao(f,extra=""){
@@ -529,7 +542,7 @@ V.filme = id => {
   const nt=f.vc?f:CAPAS[id];
   const x=meu(id), rs=resenhas(e=>e.f===id), minhas=S.eu.diario.filter(e=>e.f===id).length;
   const sim=CAT.filter(o=>o.id!==id).map(o=>({o,s:o.g.filter(g=>f.g.includes(g)).length+(o.d===f.d?3:0)+(o.p===f.p?.5:0)-Math.abs(o.a-f.a)/200})).sort((a,b)=>b.s-a.s).slice(0,6).map(z=>z.o);
-  return `<div class="ficha">${poster(f,false)}<div>
+  return `<div class="ficha"><div class="col-poster">${poster(f,false)}<button class="btn" data-a="capas" data-f="${id}">Trocar pôster</button></div><div>
     <div><h1>${esc(f.t)}</h1><p class="sub">${f.o&&f.o!==f.t?`<i>${esc(f.o)}</i> · `:""}${f.a||""} · direção de ${esc(f.d||"não informada")}</p></div>
     <div class="linha">${f.g.map(g=>`<button class="chip btn s" data-a="genero" data-g="${esc(g)}">${esc(g)}</button>`).join("")}<span class="mono">${esc(f.p)}${f.m?` · ${f.m} min`:""}</span></div>
     <p class="texto">${esc(f.s)}</p>
@@ -600,7 +613,7 @@ V.perfil = () => {
   const porMes=MESES.map((m,i)=>[m[0].toUpperCase(),sess.filter(e=>+e.d.slice(5,7)===i+1).length,m+" "+ano]);
   const decs=contar(meus.filter(f=>f.a).map(f=>String(Math.floor(f.a/10)*10))).sort((a,b)=>a[0]-b[0]).map(([d,v])=>[d,v,"Anos "+d]);
   return `<section><h1>Meu perfil</h1><div class="numeros"><div><b>${meus.length}</b><span>filmes vistos</span></div><div><b>${Math.round(mins/60)}</b><span>horas de cinema</span></div><div><b>${notas.length}</b><span>notas dadas</span></div><div><b>${S.eu.diario.filter(e=>e.t).length}</b><span>resenhas</span></div></div></section>
-  ${secao("Meus quatro favoritos",`<div class="favs">${[0,1,2,3].map(i=>{const f=POR.get(S.eu.fav[i]);return f?`<div class="cartao">${poster(f)}<button class="btn s" data-a="fav" data-i="${i}">Trocar</button></div>`:`<div class="cartao"><button class="slot" data-a="fav" data-i="${i}" aria-label="Escolher favorito ${i+1}">+</button></div>`}).join("")}</div>`)}
+  ${secao("Meus quatro favoritos",`<div class="favs">${[0,1,2,3].map(i=>{const f=POR.get(S.eu.fav[i]);return f?`<div class="cartao">${poster(f)}<button class="btn s" data-a="capas" data-f="${f.id}">Trocar pôster</button><button class="btn s" data-a="fav" data-i="${i}">Trocar filme</button></div>`:`<div class="cartao"><button class="slot" data-a="fav" data-i="${i}" aria-label="Escolher favorito ${i+1}">+</button></div>`}).join("")}</div>`)}
   ${secao(`Meta de ${ano}`,`${meta?`<p><b>${sess.length}</b> de ${meta} sessões. ${sess.length>=meta?"Meta cumprida!":`Faltam ${meta-sess.length}.`}</p><div class="barra"><i style="width:${Math.min(100,sess.length/meta*100)}%"></i></div>`:'<p class="sub">Defina quantas sessões quer registrar no ano.</p>'}
     <div class="linha"><input type="number" id="meta" min="1" max="2000" value="${meta||""}" placeholder="Ex.: 52" aria-label="Meta de sessões" style="width:120px"><button class="btn" data-a="meta">Salvar meta</button></div>`)}
   <div class="duas"><div class="painel"><h3>Como você dá notas</h3>${colunas(dist,["filme","filmes"])}</div>
@@ -628,7 +641,7 @@ function render(){
 /* ---------- salvar ---------- */
 const pode = () => true;
 function guardarDoTMDB(d){
-  const usados=new Set([...Object.keys(d.filmes).filter(i=>{const x=d.filmes[i];return x.n||x.c||x.v||x.q}),...d.diario.map(e=>e.f),...d.listas.flatMap(l=>l.filmes),...d.fav]);
+  const usados=new Set([...Object.keys(d.filmes).filter(i=>{const x=d.filmes[i];return x.n||x.c||x.v||x.q}),...d.diario.map(e=>e.f),...d.listas.flatMap(l=>l.filmes),...d.fav,...Object.keys(d.capas)]);
   d.extras=d.extras.filter(f=>!f.id.startsWith("tmdb-")||usados.has(f.id));
   const tem=new Set(d.extras.map(f=>f.id));
   for(const id of usados){const f=TMDB.get(id);if(f&&!f.parcial&&!tem.has(id))d.extras.push({...f})}
@@ -683,6 +696,44 @@ function escolher(titulo,aoEscolher){
     }
     aoEscolher(id);
   };
+}
+function escolherCapa(fid,valor){
+  if(mudar(m=>{if(valor)m.capas[fid]=valor;else delete m.capas[fid]},"Pôster atualizado"))dlg.close();
+}
+/* recorta a imagem em 2:3 e reduz, para caber no armazenamento do navegador */
+async function prepararImagem(arquivo){
+  const url=URL.createObjectURL(arquivo);
+  try{
+    const i=new Image();i.src=url;await i.decode();
+    const c=document.createElement("canvas");c.width=342;c.height=513;
+    const e=Math.max(c.width/i.naturalWidth,c.height/i.naturalHeight),w=i.naturalWidth*e,h=i.naturalHeight*e,x=c.getContext("2d");
+    x.fillStyle="#000";x.fillRect(0,0,c.width,c.height);x.drawImage(i,(c.width-w)/2,(c.height-h)/2,w,h);
+    return c.toDataURL("image/jpeg",.82);
+  }finally{URL.revokeObjectURL(url)}
+}
+async function dlgCapas(fid){
+  const f=POR.get(fid);if(!f)return;
+  const doTMDB=fid.startsWith("tmdb-")||BASE_IDS.has(fid);
+  abrir(`<h2>Pôster de ${esc(f.t)}</h2>
+  <label class="campo">Enviar uma imagem sua<input type="file" id="d-arquivo" accept="image/*"></label><p class="aviso" id="d-erro" hidden></p>
+  <div class="linha"><button type="button" class="btn s" data-a="capapadrao" data-f="${fid}">Voltar ao padrão</button><button type="button" class="btn s" data-a="capaarte" data-f="${fid}">Usar arte do site</button></div>
+  <div id="d-capas">${doTMDB?'<p class="mono">Buscando pôsteres no TMDB…</p>':'<p class="sub">Filmes cadastrados à mão não têm opções do TMDB.</p>'}</div>${botoes("")}`,()=>{});
+  const campo=$("#d-arquivo");
+  campo.onchange=async()=>{
+    const a=campo.files[0];if(!a)return;
+    try{const img=await prepararImagem(a);if(!imagemValida(img))throw 0;escolherCapa(fid,{img})}
+    catch{const p=$("#d-erro");if(p){p.textContent="Não consegui usar essa imagem. Tente um arquivo JPG ou PNG.";p.hidden=false}}
+  };
+  if(!doTMDB)return;
+  const alvo=$("#d-capas");
+  try{
+    let tmdb=fid.startsWith("tmdb-")?+fid.slice(5):CAPAS[fid]?.tmdb;
+    if(!tmdb){const r=await api({acao:"poster",t:f.t,o:f.o,a:f.a});guardarCapa(fid,r);tmdb=r.tmdb}
+    const l=tmdb?(await api({acao:"capas",id:tmdb})).capas.filter(capa):[];
+    if(!alvo.isConnected)return;
+    const atual=S.eu.capas[fid]?.pp;
+    alvo.innerHTML=l.length?`<div class="opcoes">${l.map((pp,n)=>`<button type="button" class="opcao" data-a="capatmdb" data-f="${fid}" data-pp="${pp}" aria-pressed="${pp===atual}" aria-label="Pôster ${n+1}"><img src="https://image.tmdb.org/t/p/w185${pp}" alt="" loading="lazy"></button>`).join("")}</div>`:'<p class="sub">O TMDB não tem pôsteres para este filme.</p>';
+  }catch(e){if(alvo.isConnected)alvo.innerHTML=`<p class="aviso">${esc(mensagem(e.message))}</p>`}
 }
 function dlgLista(k,primeiro){
   if(!pode())return;
@@ -753,11 +804,15 @@ document.addEventListener("click",ev=>{
     apoiar:()=>mudar(m=>{m.apoios=m.apoios.includes(d.id)?m.apoios.filter(i=>i!==d.id):[...m.apoios,d.id]}),
     spoiler:()=>{S.spoilers.add(d.id);render()},
     novofilme:dlgFilme,
-    delfilme:()=>duas("f"+d.f,()=>{if(mudar(m=>{m.extras=m.extras.filter(f=>f.id!==d.f);delete m.filmes[d.f];m.diario=m.diario.filter(e=>e.f!==d.f);for(const l of m.listas)l.filmes=l.filmes.filter(i=>i!==d.f);m.fav=m.fav.map(i=>i===d.f?"":i)},"Filme removido"))location.hash="filmes"}),
+    delfilme:()=>duas("f"+d.f,()=>{if(mudar(m=>{m.extras=m.extras.filter(f=>f.id!==d.f);delete m.filmes[d.f];m.diario=m.diario.filter(e=>e.f!==d.f);for(const l of m.listas)l.filmes=l.filmes.filter(i=>i!==d.f);m.fav=m.fav.map(i=>i===d.f?"":i);delete m.capas[d.f]},"Filme removido"))location.hash="filmes"}),
     limparf:()=>{S.busca=null;Object.assign(S.f,{q:"",g:"",dec:"",pais:"",st:""});render()},
     genero:()=>{S.busca=null;Object.assign(S.f,{q:"",g:d.g,dec:"",pais:"",st:""});location.hash="filmes"},
     verbr:()=>{S.busca=null;Object.assign(S.f,{q:"",g:"",dec:"",pais:"Brasil",st:""});location.hash="filmes"},
     sortear,
+    capas:()=>dlgCapas(d.f),
+    capatmdb:()=>escolherCapa(d.f,{pp:d.pp}),
+    capaarte:()=>escolherCapa(d.f,{arte:true}),
+    capapadrao:()=>escolherCapa(d.f,null),
     denovo:()=>{delete S.falha[d.f];render()},
     mais:()=>buscar(S.busca.q,S.busca.pagina+1),
     rebuscar:()=>buscar(S.f.q.trim(),1),
