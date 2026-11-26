@@ -72,6 +72,19 @@ export async function onRequestGet({ request, env }) {
       );
     }
 
+    // Pôsteres disponíveis para um filme (português, inglês e sem idioma).
+    if (acao === "capas") {
+      const id = p.get("id") || "";
+      if (!/^\d{1,9}$/.test(id)) return resposta({ erro: "pedido-invalido" }, 400);
+      const d = await tmdb(`/movie/${id}/images`, { include_image_language: "pt,en,null" });
+      const ordem = (x) => (x.iso_639_1 === "pt" ? 0 : 1);
+      const capas = (d.posters || [])
+        .sort((x, y) => ordem(x) - ordem(y) || (y.vote_average || 0) - (x.vote_average || 0))
+        .slice(0, 60)
+        .map((x) => x.file_path);
+      return resposta({ capas }, 200, 86400);
+    }
+
     // Procura o pôster de um filme do catálogo inicial pelo título e ano.
     if (acao === "poster") {
       const a = parseInt(p.get("a"), 10);
