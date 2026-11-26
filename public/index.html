@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Meia-Entrada</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Figtree:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light;padding-block:env(safe-area-inset-top,0px) env(safe-area-inset-bottom,0px)}
+body{margin:0}img{max-width:100%}[hidden]{display:none!important}
+/* Layout: barra de navegação fixa, conteúdo em uma coluna larga, pôsteres em grade, diário como canhotos de ingresso */
+:root{
+  --bg:#f3f1f7; --surface:#ffffff; --surface-2:#e9e5f1; --ink:#1d1530; --muted:#625978;
+  --line:#d9d3e6; --accent:#c01f55; --on-accent:#ffffff; --star:#b86e00;
+  --f-display:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;
+  --f-body:"Figtree",system-ui,sans-serif;
+  --f-mono:"DM Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#171022; --surface:#221932; --surface-2:#2e2343; --ink:#f1ecfa; --muted:#ada1c4;
+  --line:#3b2e53; --accent:#ff5c8a; --on-accent:#240813; --star:#ffbe3d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#171022; --surface:#221932; --surface-2:#2e2343; --ink:#f1ecfa; --muted:#ada1c4;
+  --line:#3b2e53; --accent:#ff5c8a; --on-accent:#240813; --star:#ffbe3d; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body)}
+a{color:inherit}
+h1,h2,h3{font-family:var(--f-display);line-height:1.02;margin:0;text-wrap:balance;letter-spacing:.005em}
+h1{font-size:clamp(2.3rem,6vw,3.8rem);font-weight:900}
+h2{font-size:1.75rem;font-weight:800}
+h3{font-size:1.25rem;font-weight:800}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:10}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--surface);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap;padding-block:10px}
+.marca{font:900 1.65rem/1 var(--f-display);text-decoration:none;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.marca i{font-style:normal;background:var(--accent);color:var(--on-accent);border-radius:4px;padding:3px 7px 1px;font-size:1.1rem}
+nav{display:flex;gap:2px;overflow-x:auto;min-width:0;flex:1 1 380px;scrollbar-width:none}
+nav a{text-decoration:none;font-weight:600;font-size:.92rem;padding:6px 11px;border-radius:99px;color:var(--muted);white-space:nowrap}
+nav a:hover{color:var(--ink)}
+nav a[aria-current="page"]{background:var(--surface-2);color:var(--ink)}
+main{padding-block:28px 64px;display:flex;flex-direction:column;gap:40px}
+section{display:flex;flex-direction:column;gap:16px;min-width:0}
+.cab{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.sub{color:var(--muted);max-width:62ch}
+.mono{font-family:var(--f-mono);font-size:.78rem;color:var(--muted)}
+.aviso{border:1px dashed var(--accent);border-radius:8px;padding:10px 14px;font-size:.9rem}
+.vazio{border:2px dashed var(--line);border-radius:10px;padding:28px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--muted)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{border-color:var(--accent)}
+.btn.p{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.s{padding:3px 9px;font-size:.82rem}
+.btn:disabled{opacity:.45;cursor:default}
+.link{background:none;border:0;padding:0;cursor:pointer;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.linha{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input[type=text],input[type=search],input[type=number],input[type=date],select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 11px;max-width:100%;min-width:0}
+textarea{width:100%;resize:vertical}
+label.campo{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.85rem;min-width:0}
+label.check{display:flex;gap:8px;align-items:center;cursor:pointer}
+input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px}
+
+/* pôsteres tipográficos */
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:18px 14px}
+.fileira{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(124px,17vw,170px);gap:14px;overflow-x:auto;padding-bottom:8px}
+.cartao{display:flex;flex-direction:column;gap:5px;min-width:0}
+.poster{container-type:inline-size;aspect-ratio:2/3;width:100%;border-radius:6px;overflow:hidden;display:flex;flex-direction:column;text-decoration:none;position:relative;box-shadow:inset 0 0 0 1px #0002;transition:transform .15s}
+a.poster:hover{transform:translateY(-4px)}
+.poster svg{width:100%;flex:1;min-height:0;display:block}
+.poster .t{padding:6cqw 7cqw 7cqw;display:flex;flex-direction:column;gap:3cqw}
+.poster .t b{font:900 14.5cqw/.94 var(--f-display);text-transform:uppercase;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.poster .t span{font:500 6.2cqw/1.3 var(--f-mono);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta-c{display:flex;gap:6px;align-items:center;min-height:20px;font-size:.82rem;color:var(--muted);flex-wrap:wrap}
+.estrelas{color:var(--star);letter-spacing:.04em;white-space:nowrap;font-family:var(--f-body)}
+.cor{color:var(--accent)}
+
+/* seletor de nota */
+.nota{display:inline-flex;align-items:center;gap:10px}
+.nota .trilho{position:relative;font-size:2rem;line-height:1;width:5em;height:1.1em;--p:0%}
+.nota .trilho>span{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1em);color:var(--line);pointer-events:none}
+.nota .trilho b{font-weight:400}
+.nota .trilho>span.cheio{color:var(--star);clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+.nota .trilho>div{position:absolute;inset:0;display:grid;grid-template-columns:repeat(10,1fr)}
+.nota .trilho button{background:none;border:0;padding:0;cursor:pointer}
+
+/* início */
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px;align-items:center}
+.hero>div{display:flex;flex-direction:column;gap:18px;min-width:0}
+.hero>.leque{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-block:14px}
+.leque>*:nth-child(1){transform:rotate(-5deg) translateY(10px)}
+.leque>*:nth-child(3){transform:rotate(5deg) translateY(10px)}
+.numeros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:2px solid var(--ink)}
+.numeros div{padding:14px 8px;display:flex;flex-direction:column}
+.numeros b{font:900 2.4rem/1 var(--f-display);font-variant-numeric:tabular-nums}
+.numeros span{font-size:.82rem;color:var(--muted)}
+.barra{height:10px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+.barra i{display:block;height:100%;background:var(--accent)}
+
+/* ficha do filme */
+.ficha{display:grid;grid-template-columns:minmax(180px,260px) minmax(0,1fr);gap:32px;align-items:start}
+.ficha>div{display:flex;flex-direction:column;gap:18px;min-width:0}
+.painel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.chip{border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:.82rem}
+
+/* canhoto de ingresso */
+.canhoto{display:grid;grid-template-columns:84px minmax(0,1fr);background:var(--surface);border-radius:10px;
+  -webkit-mask:radial-gradient(circle 9px at 84px 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 9px at 84px 100%,#0000 98%,#000) bottom/100% 51% no-repeat;
+          mask:radial-gradient(circle 9px at 84px 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 9px at 84px 100%,#0000 98%,#000) bottom/100% 51% no-repeat}
+.canhoto .dia{display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:2px dashed var(--line);padding:12px 4px}
+.canhoto .dia b{font:900 2.5rem/1 var(--f-display)}
+.canhoto .corpo{display:flex;gap:14px;padding:12px 16px;min-width:0}
+.canhoto .mini{width:56px;flex:none;align-self:start}
+.canhoto .txt{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}
+.texto{white-space:pre-wrap;overflow-wrap:anywhere;max-width:68ch}
+.pilha{display:flex;flex-direction:column;gap:12px}
+.resenha{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;border-bottom:1px solid var(--line);padding-bottom:14px}
+.resenha.sem{grid-template-columns:minmax(0,1fr)}
+.resenha>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+
+/* gráficos */
+.duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.colunas{display:flex;align-items:flex-end;gap:2px;height:150px;border-bottom:1px solid var(--line)}
+.colunas div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;min-width:0}
+.colunas i{width:100%;max-width:34px;background:var(--accent);border-radius:4px 4px 0 0}
+.colunas small{font:500 .7rem var(--f-mono);color:var(--muted)}
+.eixo{display:flex;gap:2px}
+.eixo span{flex:1;text-align:center;font:400 .68rem var(--f-mono);color:var(--muted);min-width:0}
+.hbar{display:grid;grid-template-columns:minmax(80px,40%) minmax(0,1fr) 2.5em;gap:10px;align-items:center;font-size:.86rem}
+.hbar i{display:block;height:12px;background:var(--accent);border-radius:0 4px 4px 0}
+.hbar b{font:500 .8rem var(--f-mono);text-align:right}
+.favs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:640px}
+.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.creditos{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.creditos img{height:14px}
+.slot{aspect-ratio:2/3;border:2px dashed var(--line);border-radius:6px;background:none;cursor:pointer;color:var(--muted);font-size:1.6rem}
+.listas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.cartao-lista{text-decoration:none;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.cartao-lista:hover{border-color:var(--accent)}
+.capas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.membro{display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;text-align:left}
+.sorteio{display:grid;grid-template-columns:minmax(150px,230px) minmax(0,1fr);gap:28px;align-items:center}
+
+dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(520px,calc(100% - 24px));max-height:min(88%,760px)}
+dialog::backdrop{background:#0b0612b3}
+dialog form{display:flex;flex-direction:column;gap:14px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-weight:600;z-index:20;width:max-content;max-width:calc(100% - 32px)}
+footer{border-top:1px solid var(--line);padding-block:20px 32px}
+@media (max-width:720px){
+  .hero,.ficha,.sorteio{grid-template-columns:minmax(0,1fr)}
+  .ficha>.poster,.sorteio>div:first-child{max-width:210px;justify-self:center}
+  .numeros{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grade{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 10px}
+  nav{flex-basis:100%}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+</head>
+<body>
+<header><div class="wrap">
+  <a class="marca" href="#inicio"><i>½</i>Meia-Entrada</a>
+  <nav id="nav" aria-label="Seções">
+    <a href="#inicio">Início</a><a href="#filmes">Filmes</a><a href="#diario">Diário</a><a href="#listas">Listas</a><a href="#sorteio">O que ver hoje</a><a href="#perfil">Meu perfil</a>
+  </nav>
+</div></header>
+<div class="wrap"><main id="main"></main></div>
+<footer><div class="wrap mono"><p id="rodape"></p>
+<div class="creditos"><a href="https://www.themoviedb.org/" target="_blank" rel="noopener"><img src="tmdb.svg" alt="TMDB" onerror="this.replaceWith('TMDB')"></a>
+<span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span></div></div></footer>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+"use strict";
+/* ---------- catálogo ---------- */
+const BASE_RAW = `
+Cidade de Deus|Cidade de Deus|2002|Fernando Meirelles|Brasil|130|Drama,Crime|Um jovem fotógrafo acompanha décadas de ascensão do tráfico no bairro onde cresceu, no Rio de Janeiro.
+Central do Brasil|Central do Brasil|1998|Walter Salles|Brasil|113|Drama|Uma ex-professora que escreve cartas na estação de trem leva um menino órfão ao Nordeste em busca do pai.
+O Auto da Compadecida|O Auto da Compadecida|2000|Guel Arraes|Brasil|104|Comédia|João Grilo e Chicó sobrevivem no sertão à base de lábia, até precisarem se explicar no julgamento final.
+Tropa de Elite|Tropa de Elite|2007|José Padilha|Brasil|115|Ação,Crime|Um capitão do BOPE procura um substituto enquanto a pressão da guerra urbana o consome.
+Bacurau|Bacurau|2019|Kleber Mendonça Filho e Juliano Dornelles|Brasil|131|Suspense,Faroeste|Um povoado do sertão some dos mapas e seus moradores percebem que estão sendo caçados.
+Ainda Estou Aqui|Ainda Estou Aqui|2024|Walter Salles|Brasil|137|Drama|Depois que o marido é levado pela ditadura, Eunice Paiva reconstrói a vida da família e busca a verdade.
+O Agente Secreto|O Agente Secreto|2025|Kleber Mendonça Filho|Brasil|158|Suspense,Drama|No Recife de 1977, um homem que tenta recomeçar descobre que o passado continua atrás dele.
+Que Horas Ela Volta?|Que Horas Ela Volta?|2015|Anna Muylaert|Brasil|112|Drama,Comédia|A chegada da filha de uma empregada doméstica desarruma as regras silenciosas de uma casa paulistana.
+Deus e o Diabo na Terra do Sol|Deus e o Diabo na Terra do Sol|1964|Glauber Rocha|Brasil|120|Drama,Faroeste|Um vaqueiro em fuga passa por um líder messiânico e pelo cangaço no sertão.
+O Pagador de Promessas|O Pagador de Promessas|1962|Anselmo Duarte|Brasil|98|Drama|Um homem simples carrega uma cruz até uma igreja de Salvador e é impedido de entrar.
+Estômago|Estômago|2007|Marcos Jorge|Brasil|113|Comédia,Drama|Um cozinheiro talentoso descobre que a comida abre caminhos, na cidade e na cadeia.
+Lisbela e o Prisioneiro|Lisbela e o Prisioneiro|2003|Guel Arraes|Brasil|106|Comédia,Romance|Uma moça apaixonada por cinema se encanta por um malandro viajante.
+Hoje Eu Quero Voltar Sozinho|Hoje Eu Quero Voltar Sozinho|2014|Daniel Ribeiro|Brasil|96|Romance,Drama|Um adolescente cego busca independência e vive o primeiro amor com um colega recém-chegado.
+Aquarius|Aquarius|2016|Kleber Mendonça Filho|Brasil|146|Drama|A última moradora de um prédio antigo resiste à construtora que quer demoli-lo.
+O Som ao Redor|O Som ao Redor|2012|Kleber Mendonça Filho|Brasil|131|Drama,Suspense|A chegada de uma segurança privada mexe com os medos de uma rua do Recife.
+Cidadão Kane|Citizen Kane|1941|Orson Welles|EUA|119|Drama|Um repórter investiga a última palavra de um magnata da imprensa.
+Casablanca|Casablanca|1942|Michael Curtiz|EUA|102|Romance,Drama|Em plena guerra, o dono de um bar reencontra um antigo amor que precisa fugir.
+Cantando na Chuva|Singin' in the Rain|1952|Stanley Donen e Gene Kelly|EUA|103|Musical,Comédia,Romance|Astros do cinema mudo tentam sobreviver à chegada do som.
+Era uma Vez em Tóquio|Tōkyō monogatari|1953|Yasujirō Ozu|Japão|136|Drama|Um casal idoso visita os filhos na capital e encontra todos ocupados demais.
+Os Sete Samurais|Shichinin no samurai|1954|Akira Kurosawa|Japão|207|Ação,Aventura,Drama|Camponeses contratam sete guerreiros para defender a aldeia de bandidos.
+12 Homens e uma Sentença|12 Angry Men|1957|Sidney Lumet|EUA|96|Drama|Um jurado solitário obriga os outros onze a rever um veredito que parecia óbvio.
+Um Corpo que Cai|Vertigo|1958|Alfred Hitchcock|EUA|128|Suspense,Romance|Um ex-detetive com medo de altura fica obcecado pela mulher que deveria vigiar.
+Psicose|Psycho|1960|Alfred Hitchcock|EUA|109|Terror,Suspense|Uma secretária em fuga para num motel de estrada administrado por um rapaz reservado.
+A Doce Vida|La dolce vita|1960|Federico Fellini|Itália|174|Drama|Um jornalista vaga pelas noites de Roma entre celebridades e vazio.
+2001: Uma Odisseia no Espaço|2001: A Space Odyssey|1968|Stanley Kubrick|Reino Unido|149|Ficção científica|Da pré-história a Júpiter, a humanidade segue um misterioso monólito.
+O Poderoso Chefão|The Godfather|1972|Francis Ford Coppola|EUA|175|Crime,Drama|O filho que queria ficar de fora assume os negócios de uma família mafiosa.
+O Poderoso Chefão: Parte II|The Godfather Part II|1974|Francis Ford Coppola|EUA|202|Crime,Drama|A juventude de Vito e o governo de Michael, contados em paralelo.
+Taxi Driver|Taxi Driver|1976|Martin Scorsese|EUA|114|Drama,Crime|Um motorista insone se isola cada vez mais nas noites de Nova York.
+Alien: O Oitavo Passageiro|Alien|1979|Ridley Scott|Reino Unido|117|Terror,Ficção científica|A tripulação de um cargueiro espacial leva a bordo uma forma de vida hostil.
+O Iluminado|The Shining|1980|Stanley Kubrick|Reino Unido|146|Terror|Zelador de um hotel isolado pela neve, um escritor perde o controle.
+Blade Runner: O Caçador de Androides|Blade Runner|1982|Ridley Scott|EUA|117|Ficção científica,Suspense|Um policial caça androides foragidos numa Los Angeles chuvosa.
+De Volta para o Futuro|Back to the Future|1985|Robert Zemeckis|EUA|116|Aventura,Ficção científica,Comédia|Um adolescente vai parar em 1955 e precisa garantir que seus pais se apaixonem.
+Cinema Paradiso|Nuovo Cinema Paradiso|1988|Giuseppe Tornatore|Itália|124|Drama,Romance|Um cineasta relembra a infância ao lado do projecionista da sua cidade.
+Meu Amigo Totoro|Tonari no Totoro|1988|Hayao Miyazaki|Japão|86|Animação,Fantasia|Duas irmãs se mudam para o campo e conhecem os espíritos da floresta.
+Faça a Coisa Certa|Do the Right Thing|1989|Spike Lee|EUA|120|Drama,Comédia|No dia mais quente do verão, as tensões de um bairro do Brooklyn explodem.
+Os Bons Companheiros|Goodfellas|1990|Martin Scorsese|EUA|146|Crime,Drama|Três décadas da vida de um homem que sempre quis ser gângster.
+O Silêncio dos Inocentes|The Silence of the Lambs|1991|Jonathan Demme|EUA|118|Suspense,Crime|Uma agente em treinamento pede ajuda a um assassino preso para capturar outro.
+Pulp Fiction: Tempo de Violência|Pulp Fiction|1994|Quentin Tarantino|EUA|154|Crime|Histórias de criminosos de Los Angeles se cruzam fora de ordem.
+Um Sonho de Liberdade|The Shawshank Redemption|1994|Frank Darabont|EUA|142|Drama|Uma amizade de décadas nasce dentro de uma penitenciária.
+Antes do Amanhecer|Before Sunrise|1995|Richard Linklater|EUA|101|Romance,Drama|Dois desconhecidos descem de um trem em Viena e passam a noite conversando.
+Toy Story|Toy Story|1995|John Lasseter|EUA|81|Animação,Comédia,Aventura|O brinquedo favorito de um menino ganha um rival que acha que é astronauta.
+Fargo|Fargo|1996|Joel Coen e Ethan Coen|EUA|98|Crime,Comédia|Um sequestro encomendado dá muito errado na neve, e uma policial grávida investiga.
+A Vida é Bela|La vita è bella|1997|Roberto Benigni|Itália|116|Comédia,Drama|Um pai transforma o campo de concentração em jogo para proteger o filho.
+Titanic|Titanic|1997|James Cameron|EUA|195|Romance,Drama|Dois passageiros de classes diferentes se apaixonam na viagem inaugural.
+O Show de Truman|The Truman Show|1998|Peter Weir|EUA|103|Comédia,Drama|Um homem começa a desconfiar que sua vida inteira é um programa de TV.
+Matrix|The Matrix|1999|Lana Wachowski e Lilly Wachowski|EUA|136|Ficção científica,Ação|Um programador descobre que a realidade é uma simulação.
+Clube da Luta|Fight Club|1999|David Fincher|EUA|139|Drama|Um funcionário entediado funda um clube clandestino com um vendedor de sabão.
+Tudo sobre Minha Mãe|Todo sobre mi madre|1999|Pedro Almodóvar|Espanha|101|Drama|Após perder o filho, uma mulher volta a Barcelona para procurar o pai dele.
+Amor à Flor da Pele|Fa yeung nin wa|2000|Wong Kar-wai|Hong Kong|98|Romance,Drama|Dois vizinhos descobrem a traição dos cônjuges e se aproximam com cautela.
+A Viagem de Chihiro|Sen to Chihiro no kamikakushi|2001|Hayao Miyazaki|Japão|125|Animação,Fantasia,Aventura|Uma menina trabalha numa casa de banhos de espíritos para salvar os pais.
+O Fabuloso Destino de Amélie Poulain|Le fabuleux destin d'Amélie Poulain|2001|Jean-Pierre Jeunet|França|122|Comédia,Romance|Uma garçonete decide melhorar em segredo a vida de quem a cerca.
+O Senhor dos Anéis: A Sociedade do Anel|The Fellowship of the Ring|2001|Peter Jackson|Nova Zelândia|178|Fantasia,Aventura|Um hobbit parte para destruir um anel capaz de dominar o mundo.
+Oldboy|Oldeuboi|2003|Park Chan-wook|Coreia do Sul|120|Suspense,Ação|Solto após quinze anos preso sem explicação, um homem procura o responsável.
+Brilho Eterno de uma Mente sem Lembranças|Eternal Sunshine of the Spotless Mind|2004|Michel Gondry|EUA|108|Romance,Drama,Ficção científica|Um casal recorre a uma clínica para apagar as memórias um do outro.
+O Labirinto do Fauno|El laberinto del fauno|2006|Guillermo del Toro|Espanha|118|Fantasia,Drama|Na Espanha do pós-guerra, uma menina recebe três tarefas de um ser antigo.
+Onde os Fracos Não Têm Vez|No Country for Old Men|2007|Joel Coen e Ethan Coen|EUA|122|Suspense,Crime,Faroeste|Uma maleta de dinheiro põe um caçador no caminho de um matador implacável.
+Sangue Negro|There Will Be Blood|2007|Paul Thomas Anderson|EUA|158|Drama|A ambição de um garimpeiro de petróleo devora tudo ao redor.
+WALL·E|WALL·E|2008|Andrew Stanton|EUA|98|Animação,Ficção científica|Um robô solitário que limpa a Terra segue uma sonda até o espaço.
+Batman: O Cavaleiro das Trevas|The Dark Knight|2008|Christopher Nolan|EUA|152|Ação,Crime|O Coringa leva Gotham ao caos e testa os limites do herói.
+A Origem|Inception|2010|Christopher Nolan|EUA|148|Ficção científica,Ação|Um ladrão de segredos precisa plantar uma ideia dentro de um sonho.
+Intocáveis|Intouchables|2011|Olivier Nakache e Éric Toledano|França|112|Comédia,Drama|Um aristocrata tetraplégico contrata um cuidador sem nenhuma experiência.
+A Separação|Jodaeiye Nader az Simin|2011|Asghar Farhadi|Irã|123|Drama|O divórcio de um casal desencadeia um conflito com versões que não se encaixam.
+O Grande Hotel Budapeste|The Grand Budapest Hotel|2014|Wes Anderson|EUA|99|Comédia,Aventura|Um concierge e seu aprendiz se envolvem na disputa por um quadro valioso.
+Interestelar|Interstellar|2014|Christopher Nolan|EUA|169|Ficção científica,Drama|Astronautas atravessam um buraco de minhoca em busca de um novo lar.
+Whiplash: Em Busca da Perfeição|Whiplash|2014|Damien Chazelle|EUA|106|Drama|Um jovem baterista enfrenta um professor que confunde crueldade com método.
+Mad Max: Estrada da Fúria|Mad Max: Fury Road|2015|George Miller|Austrália|120|Ação,Aventura|Uma fuga pelo deserto vira uma perseguição sem pausa.
+Divertida Mente|Inside Out|2015|Pete Docter|EUA|95|Animação,Comédia|As emoções de uma menina tentam guiá-la durante uma mudança de cidade.
+La La Land: Cantando Estações|La La Land|2016|Damien Chazelle|EUA|128|Musical,Romance,Drama|Uma atriz e um pianista se apaixonam enquanto perseguem seus sonhos.
+A Chegada|Arrival|2016|Denis Villeneuve|EUA|116|Ficção científica,Drama|Uma linguista tenta se comunicar com visitantes de outro mundo.
+Moonlight: Sob a Luz do Luar|Moonlight|2016|Barry Jenkins|EUA|111|Drama|Três fases da vida de um garoto em Miami à procura de quem ele é.
+Corra!|Get Out|2017|Jordan Peele|EUA|104|Terror,Suspense|A visita à família da namorada revela algo muito errado.
+Lady Bird: A Hora de Voar|Lady Bird|2017|Greta Gerwig|EUA|94|Comédia,Drama|No último ano da escola, uma jovem briga com a mãe e sonha em ir embora.
+Homem-Aranha no Aranhaverso|Spider-Man: Into the Spider-Verse|2018|Bob Persichetti, Peter Ramsey e Rodney Rothman|EUA|117|Animação,Ação,Aventura|Um adolescente do Brooklyn aprende a ser herói com versões de outras dimensões.
+Parasita|Gisaengchung|2019|Bong Joon Ho|Coreia do Sul|132|Suspense,Comédia,Drama|Uma família sem dinheiro se infiltra, um a um, na casa de uma família rica.
+Retrato de uma Jovem em Chamas|Portrait de la jeune fille en feu|2019|Céline Sciamma|França|122|Romance,Drama|Uma pintora precisa retratar em segredo a mulher por quem se apaixona.
+Duna|Dune|2021|Denis Villeneuve|EUA|155|Ficção científica,Aventura|O herdeiro de uma casa nobre chega ao planeta desértico que todos disputam.
+Tudo em Todo o Lugar ao Mesmo Tempo|Everything Everywhere All at Once|2022|Daniel Kwan e Daniel Scheinert|EUA|139|Ficção científica,Comédia,Ação|Dona de uma lavanderia precisa acessar outras versões de si para salvar o multiverso.
+Aftersun|Aftersun|2022|Charlotte Wells|Reino Unido|102|Drama|Anos depois, uma mulher revisita as férias que passou com o pai.
+Oppenheimer|Oppenheimer|2023|Christopher Nolan|EUA|180|Drama|O físico que liderou a bomba atômica encara as consequências.
+Barbie|Barbie|2023|Greta Gerwig|EUA|114|Comédia,Fantasia|Uma boneca deixa seu mundo perfeito e descobre o mundo real.
+Vidas Passadas|Past Lives|2023|Celine Song|EUA|106|Romance,Drama|Amigos de infância se reencontram décadas depois, em outro país.
+Anatomia de uma Queda|Anatomie d'une chute|2023|Justine Triet|França|151|Suspense,Drama|Uma escritora é julgada pela morte do marido, e o casamento vai ao tribunal.
+Anora|Anora|2024|Sean Baker|EUA|139|Comédia,Drama,Romance|O casamento relâmpago de uma jovem com um herdeiro russo vira confusão.
+Flow|Straume|2024|Gints Zilbalodis|Letônia|85|Animação,Aventura|Após uma enchente, um gato divide um barco com outros animais.
+Uma Batalha Após a Outra|One Battle After Another|2025|Paul Thomas Anderson|EUA|162|Ação,Drama|Um ex-revolucionário volta à ativa quando a filha corre perigo.
+Pecadores|Sinners|2025|Ryan Coogler|EUA|137|Terror,Drama|Irmãos gêmeos abrem uma casa de blues no sul dos EUA e atraem um mal antigo.
+`;
+const GENEROS = ["Ação","Animação","Aventura","Comédia","Crime","Documentário","Drama","Fantasia","Faroeste","Ficção científica","Musical","Romance","Suspense","Terror","Família","Guerra","História","Mistério","Música"];
+const slug = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,70);
+const BASE = BASE_RAW.trim().split("\n").map(l=>{const [t,o,a,d,p,m,g,s]=l.split("|");return {id:slug(t)+"-"+a,t,o,a:+a,d,p,m:+m,g:g.split(","),s}});
+
+/* ---------- estado ---------- */
+const vazio = () => ({v:1,filmes:{},diario:[],listas:[],fav:[],meta:0,extras:[],apoios:[]});
+const S = {uid:"local",eu:vazio(),busca:null,pop:null,falha:{},
+  f:{q:"",g:"",dec:"",pais:"",st:"",ord:"ano-desc"}, sort:{fonte:"naovistos",g:"",max:"",res:null,girando:false},
+  spoilers:new Set(), confirmar:""};
+
+/* ---------- utilidades ---------- */
+const $ = s => document.querySelector(s);
+const esc = v => String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const novaChave = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const hoje = () => {const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const MESES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const dataBR = d => {const [a,m,x]=d.split("-");return `${+x} ${MESES[m-1]} ${a}`};
+const estrelas = n => n ? "★".repeat(Math.floor(n))+(n%1?"½":"") : "";
+const num = (n,c=1) => n.toLocaleString("pt-BR",{minimumFractionDigits:c,maximumFractionDigits:c});
+const plural = (n,um,varios) => `${n} ${n===1?um:varios}`;
+let toastT;
+function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3200)}
+
+/* ---------- validação dos dados compartilhados ---------- */
+const ID = /^[a-z0-9-]{1,90}$/, CH = /^[a-z0-9]{1,24}$/;
+const capa = v => typeof v==="string" && /^\/[A-Za-z0-9._-]{1,80}$/.test(v) ? v : "";
+const txt = (v,n) => typeof v==="string" ? v.slice(0,n) : "";
+const nt = v => typeof v==="number" && v>=.5 && v<=5 ? Math.round(v*2)/2 : 0;
+const arr = (v,n) => Array.isArray(v) ? v.slice(0,n) : [];
+const obj = v => v && typeof v==="object" && !Array.isArray(v) ? v : {};
+function limpar(d){
+  d=obj(d); const r=vazio();
+  for(const [k,v] of Object.entries(obj(d.filmes))){ if(!ID.test(k))continue; const x=obj(v); r.filmes[k]={n:nt(x.n),c:!!x.c,v:!!x.v,q:!!x.q}; }
+  r.diario=arr(d.diario,10000).map(obj).filter(e=>CH.test(e.k)&&ID.test(e.f)&&/^\d{4}-\d{2}-\d{2}$/.test(e.d))
+    .map(e=>({k:e.k,f:e.f,d:e.d,n:nt(e.n),r:!!e.r,t:txt(e.t,3000),s:!!e.s,ts:+e.ts||0}));
+  r.listas=arr(d.listas,500).map(obj).filter(l=>CH.test(l.k)).map(l=>({k:l.k,nome:txt(l.nome,80),desc:txt(l.desc,300),rank:!!l.rank,ts:+l.ts||0,filmes:arr(l.filmes,300).filter(i=>typeof i==="string"&&ID.test(i))}));
+  r.fav=arr(d.fav,4).map(i=>typeof i==="string"&&ID.test(i)?i:"");
+  r.meta=Math.max(0,Math.min(2000,Math.floor(+d.meta||0)));
+  r.extras=arr(d.extras,3000).map(obj).filter(f=>typeof f.id==="string"&&/^(x|tmdb)-/.test(f.id)&&ID.test(f.id)&&txt(f.t,120))
+    .map(f=>({id:f.id,t:txt(f.t,120),o:txt(f.o,120),a:Math.floor(+f.a)||0,d:txt(f.d,120),p:txt(f.p,60),m:Math.max(0,Math.min(1000,Math.floor(+f.m||0))),g:arr(f.g,4).filter(g=>GENEROS.includes(g)),s:txt(f.s,1500),pp:capa(f.pp),vm:+f.vm||0,vc:+f.vc||0}));
+  r.apoios=arr(d.apoios,2000).filter(a=>typeof a==="string"&&a.length<300);
+  return r;
+}
+
+/* ---------- consultas ---------- */
+let CAT=[], POR=new Map();
+function montarCatalogo(){
+  const m=new Map(BASE.map(f=>[f.id,f]));
+  for(const f of S.eu.extras) if(!m.has(f.id)) m.set(f.id,{...f,dono:f.id.startsWith("x-")?S.uid:undefined});
+  CAT=[...m.values()];
+  POR=new Map(m);
+  for(const [id,f] of TMDB) if(!POR.has(id)) POR.set(id,f);
+}
+function todos(){return new Map([[S.uid,S.eu]])}
+const meu = id => S.eu.filmes[id] || {n:0,c:false,v:false,q:false};
+const comunidade = id => {const ns=[];for(const [,d] of todos()){const n=d.filmes[id]?.n;if(n)ns.push(n)}return {ns,media:ns.length?ns.reduce((a,b)=>a+b,0)/ns.length:0}};
+const resenhas = filtro => {const r=[];for(const [u,d] of todos())for(const e of d.diario)if(e.t&&POR.has(e.f)&&(!filtro||filtro(e,u)))r.push({u,e});return r.sort((a,b)=>b.e.ts-a.e.ts)};
+const apoiosDe = (u,k) => {let n=0;for(const [,d] of todos())if(d.apoios.includes(u+"|"+k))n++;return n};
+const vistos = d => Object.keys(d.filmes).filter(i=>d.filmes[i].v&&POR.has(i)).map(i=>POR.get(i));
+
+function recomendar(qtd){
+  const g={},dir={};
+  for(const [id,x] of Object.entries(S.eu.filmes)){const f=POR.get(id);if(!f)continue;const p=(x.n?x.n-3:0)+(x.c?1:0);if(!p)continue;
+    for(const k of f.g){g[k]??={s:0,n:0,ref:null,m:0};g[k].s+=p;g[k].n++;if(p>g[k].m){g[k].m=p;g[k].ref=f}}
+    dir[f.d]??={p:0,ref:f};dir[f.d].p+=p}
+  return CAT.filter(f=>!meu(f.id).v).map(f=>{
+    let s=0,motivo="",maior=0;
+    for(const k of f.g)if(g[k]){const v=g[k].s/(g[k].n+1);s+=v/f.g.length;if(v>maior&&g[k].ref){maior=v;motivo=`Porque você gostou de ${g[k].ref.t}`}}
+    if(dir[f.d]?.p>0){s+=dir[f.d].p;motivo=`Mesma direção de ${dir[f.d].ref.t}`}
+    const c=comunidade(f.id);if(c.media)s+=(c.media-3)*.3;
+    return {f,s,motivo}}).filter(x=>x.s>0&&x.motivo).sort((a,b)=>b.s-a.s).slice(0,qtd);
+}
+
+/* ---------- TMDB ---------- */
+const TMDB=new Map(), BASE_IDS=new Set(BASE.map(f=>f.id));
+let CAPAS={}; try{CAPAS=JSON.parse(localStorage.getItem("meia-entrada-capas"))||{}}catch{}
+const GEN_TMDB={28:"Ação",12:"Aventura",16:"Animação",35:"Comédia",80:"Crime",99:"Documentário",18:"Drama",10751:"Família",14:"Fantasia",36:"História",27:"Terror",10402:"Música",9648:"Mistério",10749:"Romance",878:"Ficção científica",53:"Suspense",10752:"Guerra",37:"Faroeste"};
+const mensagem=c=>({"sem-chave":"Falta cadastrar a variável TMDB_KEY na Cloudflare e publicar de novo.","chave-invalida":"O TMDB recusou a chave. Confira o valor de TMDB_KEY.","limite":"Muitos pedidos ao TMDB. Espere um pouco e tente de novo.","nao-encontrado":"Esse filme não foi encontrado no TMDB."})[c]||"Não consegui falar com o TMDB agora. Tente de novo.";
+async function api(par){
+  let r,d;
+  try{r=await fetch("/api/tmdb?"+new URLSearchParams(par));d=await r.json()}catch{throw new Error("indisponivel")}
+  if(!r.ok)throw new Error(d.erro||"indisponivel");
+  return d;
+}
+function idLocal(r){
+  const f=BASE.find(f=>(CAPAS[f.id]?.tmdb===r.tmdb)||(f.a===r.a&&[slug(f.t),slug(f.o)].some(s=>s&&(s===slug(r.t||"")||s===slug(r.o||"")))));
+  return f?.id;
+}
+/* transforma um resultado resumido em filme do site */
+function registrar(r){
+  const local=idLocal(r); if(local){guardarCapa(local,r);return BASE.find(f=>f.id===local)}
+  const id="tmdb-"+r.tmdb, salvo=S.eu.extras.find(f=>f.id===id); if(salvo)return salvo;
+  if(TMDB.has(id))return TMDB.get(id);
+  const f={id,t:txt(r.t,120),o:txt(r.o,120),a:r.a||0,d:"",p:"",m:0,g:(r.generos||[]).map(g=>GEN_TMDB[g]).filter(Boolean).slice(0,4),s:txt(r.s,1500),pp:capa(r.pp),vm:+r.vm||0,vc:+r.vc||0,parcial:true};
+  TMDB.set(id,f);return f;
+}
+const pendentes=new Map();
+function carregarFilme(id){
+  if(!pendentes.has(id)) pendentes.set(id,(async()=>{
+    try{
+      const r=await api({acao:"filme",id:id.slice(5)});
+      let pais="";try{pais=r.pais?new Intl.DisplayNames(["pt-BR"],{type:"region"}).of(r.pais):""}catch{}
+      const local=idLocal(r);
+      TMDB.set(id,{id,t:txt(r.t,120),o:txt(r.o,120),a:r.a||0,d:txt(r.d,120),p:pais==="Estados Unidos"?"EUA":pais,m:r.m||0,g:(r.generos||[]).map(g=>GEN_TMDB[g]).filter(Boolean).slice(0,4),s:txt(r.s,1500)||"Sem sinopse em português no TMDB.",pp:capa(r.pp),vm:+r.vm||0,vc:+r.vc||0});
+      if(local)guardarCapa(local,r);
+    }catch(e){S.falha[id]=e.message;throw e}
+    finally{pendentes.delete(id)}
+  })());
+  return pendentes.get(id);
+}
+/* busca na aba Filmes */
+let tBusca;
+function agendarBusca(){
+  clearTimeout(tBusca);const q=S.f.q.trim();
+  if(q.length<2){S.busca=null;return}
+  S.busca={q,ids:[],pagina:1,paginas:0,carregando:true,erro:""};
+  tBusca=setTimeout(()=>buscar(q,1),350);
+}
+async function buscar(q,pagina){
+  const antes=pagina>1?S.busca.ids:[];
+  const atual=S.busca={q,ids:antes,pagina,paginas:0,carregando:true,erro:""};atualizarGrade();
+  try{const d=await api({acao:"buscar",q,pagina});if(S.busca!==atual)return;atual.ids=[...new Set([...antes,...d.filmes.map(r=>registrar(r).id)])];atual.paginas=d.paginas}
+  catch(e){if(S.busca!==atual)return;atual.erro=mensagem(e.message)}
+  atual.carregando=false;atualizarGrade();
+}
+function atualizarGrade(){const g=$("#grade");if(!g)return;montarCatalogo();g.innerHTML=gradeHTML();observarCapas()}
+function buscaHTML(){
+  const b=S.busca;if(!b)return "";
+  const l=b.ids.map(i=>POR.get(i)).filter(Boolean);
+  return `<h3>Resultados do TMDB</h3>${l.length?`<div class="grade">${l.map(f=>cartao(f)).join("")}</div>`:""}
+  ${b.carregando?'<p class="mono">Buscando…</p>':b.erro?`<p class="aviso">${esc(b.erro)} <button class="link" data-a="rebuscar">Tentar de novo</button></p>`:!l.length?'<p class="sub">O TMDB não encontrou esse título.</p>':b.pagina<b.paginas?'<div><button class="btn" data-a="mais">Carregar mais</button></div>':""}`;
+}
+function popularesHTML(){
+  if(!S.pop){
+    const p=S.pop={ids:[],erro:"",carregando:true};
+    api({acao:"populares"}).then(d=>{p.ids=d.filmes.map(r=>registrar(r).id)},e=>{p.erro=mensagem(e.message)}).finally(()=>{p.carregando=false;if(rota()[0]==="inicio")render()});
+  }
+  const p=S.pop;
+  return secao("Populares no TMDB",p.carregando?'<p class="mono">Buscando…</p>':p.erro?`<p class="aviso">${esc(p.erro)} <button class="link" data-a="repopular">Tentar de novo</button></p>`:`<div class="fileira">${p.ids.map(i=>POR.get(i)).filter(Boolean).map(f=>cartao(f)).join("")}</div>`);
+}
+/* pôsteres do catálogo inicial: busca só os que aparecem na tela */
+function guardarCapa(id,r){
+  CAPAS[id]={tmdb:r.tmdb||0,pp:capa(r.pp),vm:+r.vm||0,vc:+r.vc||0};
+  try{localStorage.setItem("meia-entrada-capas",JSON.stringify(CAPAS))}catch{}
+}
+const fila=[], naFila=new Set(); let ativos=0, observador;
+function observarCapas(){
+  observador?.disconnect();
+  observador=new IntersectionObserver(es=>{for(const e of es){const id=e.target.dataset.capa;if(e.isIntersecting&&id&&!naFila.has(id)){naFila.add(id);fila.push(id)}}andar()},{rootMargin:"200px"});
+  document.querySelectorAll("[data-capa]").forEach(e=>observador.observe(e));
+}
+function andar(){
+  while(ativos<4&&fila.length){
+    const id=fila.shift(),f=BASE.find(f=>f.id===id);ativos++;
+    api({acao:"poster",t:f.t,o:f.o,a:f.a}).then(r=>{
+      guardarCapa(id,r);const pp=CAPAS[id].pp;
+      if(pp)document.querySelectorAll(`[data-capa="${id}"]`).forEach(el=>{const i=new Image();i.alt="";i.onerror=()=>i.remove();i.src="https://image.tmdb.org/t/p/w342"+pp;el.append(i);el.removeAttribute("data-capa")});
+    }).catch(()=>{}).finally(()=>{ativos--;andar()});
+  }
+}
+
+/* ---------- componentes ---------- */
+const PALETAS=[["#f2b134","#7a1f3d","#fff3d6","#2a0b16"],["#12355b","#ff7a59","#f4e3c1","#f4e3c1"],["#e9e2d0","#d1402f","#1f4e5f","#171717"],["#2b1d4a","#7de2d1","#ff5c8a","#f6f0ff"],
+ ["#0f4c3a","#f6c453","#e86a33","#fdf3dc"],["#c9462c","#241023","#f7d9a8","#fff0dc"],["#a9d6e5","#013a63","#ee6c4d","#01213a"],["#191919","#d9d4c7","#8b1e3f","#f3efe6"],["#f4a6b8","#3a2d7d","#fbe8a6","#21184a"]];
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function arte(h,a,b){
+  let v=h>>>8; const r=n=>{const x=v%n;v=(Math.imul(v,1103515245)+12345)>>>7;return x};
+  const m=h%6; let s="";
+  if(m===0){const cx=25+r(50),cy=40+r(40);s=`<circle cx="${cx}" cy="${cy}" r="${30+r(18)}" fill="${a}"/><circle cx="${cx+r(30)-15}" cy="${cy+r(20)}" r="${10+r(12)}" fill="${b}"/>`}
+  if(m===1){const o=r(30);for(let i=0;i<4;i++)s+=`<polygon points="${-40+i*40+o},100 ${-20+i*40+o},100 ${40+i*40+o},0 ${20+i*40+o},0" fill="${i%2?a:b}"/>`}
+  if(m===2){let y=18+r(18);for(let i=0;i<6;i++){const alt=2+i*2;s+=`<rect x="0" y="${y}" width="100" height="${alt}" fill="${i<3?a:b}"/>`;y+=alt+5}}
+  if(m===3){for(let i=4;i>0;i--)s+=`<path d="M${50-i*12} 100a${i*12} ${i*(14+(h%5))} 0 0 1 ${i*24} 0z" fill="${i%2?a:b}"/>`}
+  if(m===4){const sx=r(5),sy=r(5);for(let y=0;y<5;y++)for(let x=0;x<5;x++)s+=`<circle cx="${12+x*19}" cy="${12+y*19}" r="${x===sx&&y===sy?9:4}" fill="${x===sx&&y===sy?b:a}"/>`}
+  if(m===5){const p=15+r(70);s=`<polygon points="${p},12 96,100 4,100" fill="${a}"/><rect x="${r(70)}" y="${14+r(30)}" width="26" height="26" fill="${b}"/>`}
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${s}</svg>`;
+}
+function poster(f,link=true){
+  const h=hash(f.id),[bg,a,b,ink]=PALETAS[h%PALETAS.length];
+  const tag=link?"a":"div";
+  const pp=capa(f.pp||CAPAS[f.id]?.pp);
+  const img=pp?`<img src="https://image.tmdb.org/t/p/w342${pp}" alt="" loading="lazy" onerror="this.remove()">`:"";
+  const buscar=!pp&&BASE_IDS.has(f.id)&&!CAPAS[f.id]?`data-capa="${f.id}"`:"";
+  return `<${tag} class="poster" ${buscar} ${link?`href="#filme-${f.id}"`:""} style="background:${bg};color:${ink}" title="${esc(f.t)} (${f.a||"s/ano"})">${arte(h,a,b)}<div class="t"><b>${esc(f.t)}</b><span>${f.a||""} · ${esc(f.d)}</span></div>${img}</${tag}>`;
+}
+function cartao(f,extra=""){
+  const x=meu(f.id);
+  return `<div class="cartao">${poster(f)}<div class="meta-c"><span class="estrelas">${estrelas(x.n)}</span>${x.c?'<span class="cor" title="Curtido">♥</span>':""}${x.v&&!x.n?"<span>✓ visto</span>":""}${x.q?"<span>+ na fila</span>":""}${extra}</div></div>`;
+}
+function seletor(valor,acao){
+  const cinco="<b>★</b>".repeat(5);
+  return `<div class="nota"><div class="trilho" style="--p:${valor*20}%" data-valor="${valor}"><span>${cinco}</span><span class="cheio">${cinco}</span><div>${[1,2,3,4,5,6,7,8,9,10].map(i=>`<button type="button" data-a="${acao}" data-n="${i/2}" aria-label="${num(i/2,i%2)} estrelas" aria-pressed="${valor===i/2}"></button>`).join("")}</div></div><span class="mono rot">${valor?num(valor):"sem nota"}</span></div>`;
+}
+const nomeSpan = () => "Você";
+function resenhaHTML({u,e},comPoster=true){
+  const f=POR.get(e.f), id=u+"|"+e.k, escondida=e.s&&!S.spoilers.has(id)&&u!==S.uid, ap=apoiosDe(u,e.k), meuAp=S.eu.apoios.includes(id);
+  return `<article class="resenha${comPoster?"":" sem"}">${comPoster?`<div>${poster(f)}</div>`:""}<div>
+   <div class="linha"><b>${nomeSpan(u)}</b>${comPoster?`<a href="#filme-${f.id}">${esc(f.t)}</a>`:""}<span class="estrelas">${estrelas(e.n)}</span><span class="mono">${dataBR(e.d)}${e.r?" · revisão":""}</span></div>
+   ${escondida?`<p class="sub">Esta resenha contém spoilers. <button class="link" data-a="spoiler" data-id="${esc(id)}">Mostrar mesmo assim</button></p>`:`<p class="texto">${esc(e.t)}</p>`}</div></article>`;
+}
+const vazioHTML = (msg,acao="") => `<div class="vazio"><p>${msg}</p>${acao}</div>`;
+const secao = (titulo,corpo,lado="") => `<section><div class="cab"><h2>${titulo}</h2>${lado}</div>${corpo}</section>`;
+function colunas(dados,unidade){
+  const max=Math.max(1,...dados.map(d=>d[1]));
+  return `<div class="colunas">${dados.map(([r,v,l])=>`<div title="${esc(l||r)}: ${plural(v,unidade[0],unidade[1])}">${v?`<small>${v}</small><i style="height:${v/max*85}%"></i>`:""}</div>`).join("")}</div><div class="eixo">${dados.map(d=>`<span>${d[0]}</span>`).join("")}</div>`;
+}
+function barras(pares){
+  const max=Math.max(1,...pares.map(p=>p[1]));
+  return pares.length?pares.map(([r,v])=>`<div class="hbar" title="${esc(r)}: ${plural(v,"filme","filmes")}"><span>${esc(r)}</span><div><i style="width:${v/max*100}%"></i></div><b>${v}</b></div>`).join(""):`<p class="sub">Marque filmes como vistos para preencher.</p>`;
+}
+const contar = chaves => Object.entries(chaves.reduce((m,k)=>(m[k]=(m[k]||0)+1,m),Object.create(null))).sort((a,b)=>b[1]-a[1]);
+
+/* ---------- telas ---------- */
+const V = {};
+V.inicio = () => {
+  const meus=vistos(S.eu), ano=hoje().slice(0,4), sess=S.eu.diario.filter(e=>e.d.startsWith(ano)).length;
+  const ns=meus.map(f=>meu(f.id).n).filter(Boolean);
+  const destaque=["ainda-estou-aqui-2024","bacurau-2019","que-horas-ela-volta-2015"].map(i=>POR.get(i)).filter(Boolean);
+  const rec=recomendar(10), fila=CAT.filter(f=>meu(f.id).q), rs=resenhas().slice(0,4);
+  const br=CAT.filter(f=>f.p==="Brasil").sort((a,b)=>b.a-a.a);
+  return `<section class="hero"><div>
+    <h1>Seu caderno de cinema, sessão por sessão</h1>
+    <p class="sub">Dê notas com meia estrela, escreva resenhas, guarde o diário do que assistiu, monte listas e sorteie o filme da noite.</p>
+    <div class="linha"><a class="btn p" href="#filmes">Avaliar um filme</a><a class="btn" href="#sorteio">Sortear o que ver</a></div>
+  </div><div class="leque">${destaque.map(f=>poster(f)).join("")}</div></section>
+  <section><div class="numeros"><div><b>${meus.length}</b><span>filmes vistos</span></div><div><b>${sess}</b><span>sessões em ${ano}</span></div><div><b>${ns.length?num(ns.reduce((a,b)=>a+b,0)/ns.length):"–"}</b><span>sua nota média</span></div><div><b>${fila.length}</b><span>na fila para ver</span></div></div></section>
+  ${rec.length?secao("Escolhidos pelo seu gosto",`<div class="fileira">${rec.map(x=>`<div class="cartao">${poster(x.f)}<div class="meta-c">${esc(x.motivo)}</div></div>`).join("")}</div>`):""}
+  ${fila.length?secao("Sua fila",`<div class="fileira">${fila.map(f=>cartao(f)).join("")}</div>`):""}
+  ${popularesHTML()}
+  ${secao("Cinema brasileiro",`<div class="fileira">${br.map(f=>cartao(f)).join("")}</div>`,`<button class="link" data-a="verbr">Ver na grade</button>`)}
+  ${secao("Suas resenhas recentes",rs.length?`<div class="pilha">${rs.map(r=>resenhaHTML(r)).join("")}</div>`:vazioHTML("Ainda não há resenhas. Abra um filme e registre sua primeira sessão."))}`;
+};
+
+function filtrados(){
+  const q=slug(S.f.q), F=S.f;
+  const l=CAT.filter(f=>{const x=meu(f.id);
+    return (!q||slug([f.t,f.o,f.d,f.a].join(" ")).includes(q)) && (!F.g||f.g.includes(F.g)) && (!F.dec||Math.floor(f.a/10)*10===+F.dec) && (!F.pais||f.p===F.pais)
+      && (!F.st||(F.st==="vistos"?x.v:F.st==="naovistos"?!x.v:F.st==="fila"?x.q:x.c))});
+  const o={"ano-desc":(a,b)=>b.a-a.a,"ano-asc":(a,b)=>a.a-b.a,"titulo":(a,b)=>a.t.localeCompare(b.t,"pt-BR"),"minha":(a,b)=>meu(b.id).n-meu(a.id).n,
+    "geral":(a,b)=>comunidade(b.id).media-comunidade(a.id).media,"curto":(a,b)=>a.m-b.m}[F.ord];
+  return l.sort((a,b)=>o(a,b)||a.t.localeCompare(b.t,"pt-BR"));
+}
+function gradeHTML(){const l=filtrados();return (S.f.q.trim().length>1?"<h3>No seu catálogo</h3>":"")+`<p class="mono">${plural(l.length,"filme","filmes")}</p>`+(l.length?`<div class="grade">${l.map(f=>cartao(f)).join("")}</div>`:vazioHTML("Nenhum filme com esses filtros.",`<div class="linha"><button class="btn" data-a="limparf">Limpar filtros</button><button class="btn p" data-a="novofilme">Cadastrar um filme</button></div>`))+buscaHTML()}
+const opcoes = (lista,sel) => lista.map(([v,r])=>`<option value="${esc(v)}" ${String(v)===String(sel)?"selected":""}>${esc(r)}</option>`).join("");
+V.filmes = () => {
+  const decs=[...new Set(CAT.map(f=>Math.floor(f.a/10)*10).filter(Boolean))].sort((a,b)=>b-a), paises=[...new Set(CAT.map(f=>f.p).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+  return `<section><div class="cab"><h1>Filmes</h1><button class="btn" data-a="novofilme">+ Cadastrar filme</button></div>
+  <div class="linha"><input type="search" id="fq" data-f="q" placeholder="Título, direção ou ano" aria-label="Buscar" value="${esc(S.f.q)}" style="flex:1 1 220px">
+  <select id="fg" data-f="g" aria-label="Gênero">${opcoes([["","Todos os gêneros"],...GENEROS.map(g=>[g,g])],S.f.g)}</select>
+  <select id="fdec" data-f="dec" aria-label="Década">${opcoes([["","Todas as décadas"],...decs.map(d=>[d,"Anos "+d])],S.f.dec)}</select>
+  <select id="fpais" data-f="pais" aria-label="País">${opcoes([["","Todos os países"],...paises.map(p=>[p,p])],S.f.pais)}</select>
+  <select id="fst" data-f="st" aria-label="Situação">${opcoes([["","Qualquer situação"],["vistos","Vistos"],["naovistos","Não vistos"],["fila","Quero ver"],["curtidos","Curtidos"]],S.f.st)}</select>
+  <select id="ford" data-f="ord" aria-label="Ordem">${opcoes([["ano-desc","Mais novos"],["ano-asc","Mais antigos"],["titulo","Título A–Z"],["minha","Minha nota"],["curto","Mais curtos"]],S.f.ord)}</select></div>
+  <div id="grade" class="pilha">${gradeHTML()}</div></section>`;
+};
+
+V.filme = id => {
+  const f=POR.get(id), remoto=id.startsWith("tmdb-");
+  if(remoto&&(!f||f.parcial)){
+    if(S.falha[id]) return vazioHTML(mensagem(S.falha[id]),`<button class="btn" data-a="denovo" data-f="${esc(id)}">Tentar de novo</button>`);
+    carregarFilme(id).then(render,render); return vazioHTML("Buscando o filme no TMDB…");
+  }
+  if(!f) return vazioHTML("Filme não encontrado.",`<a class="btn" href="#filmes">Ver todos os filmes</a>`);
+  const nt=f.vc?f:CAPAS[id];
+  const x=meu(id), rs=resenhas(e=>e.f===id), minhas=S.eu.diario.filter(e=>e.f===id).length;
+  const sim=CAT.filter(o=>o.id!==id).map(o=>({o,s:o.g.filter(g=>f.g.includes(g)).length+(o.d===f.d?3:0)+(o.p===f.p?.5:0)-Math.abs(o.a-f.a)/200})).sort((a,b)=>b.s-a.s).slice(0,6).map(z=>z.o);
+  return `<div class="ficha">${poster(f,false)}<div>
+    <div><h1>${esc(f.t)}</h1><p class="sub">${f.o&&f.o!==f.t?`<i>${esc(f.o)}</i> · `:""}${f.a||""} · direção de ${esc(f.d||"não informada")}</p></div>
+    <div class="linha">${f.g.map(g=>`<button class="chip btn s" data-a="genero" data-g="${esc(g)}">${esc(g)}</button>`).join("")}<span class="mono">${esc(f.p)}${f.m?` · ${f.m} min`:""}</span></div>
+    <p class="texto">${esc(f.s)}</p>
+    <div class="painel"><div class="linha">${seletor(x.n,"nota")}</div>
+      <div class="linha"><button class="btn" data-a="alt" data-c="v" aria-pressed="${x.v}">✓ ${x.v?"Visto":"Marcar como visto"}</button><button class="btn" data-a="alt" data-c="c" aria-pressed="${x.c}">♥ ${x.c?"Curtido":"Curtir"}</button><button class="btn" data-a="alt" data-c="q" aria-pressed="${x.q}">+ ${x.q?"Na fila":"Quero ver"}</button></div>
+      <div class="linha"><button class="btn p" data-a="sessao" data-f="${id}">Registrar sessão e resenha</button><button class="btn" data-a="emlista" data-f="${id}">Adicionar a uma lista</button></div>
+      ${minhas?`<p class="mono">Você registrou ${plural(minhas,"sessão","sessões")} deste filme.</p>`:""}</div>
+    ${nt?.vc?`<div class="painel"><h3>Nota no TMDB <span class="estrelas">★ ${num(nt.vm)} de 10</span></h3><p class="mono">${plural(nt.vc,"voto","votos")}</p></div>`:""}
+    ${f.dono===S.uid?`<div><button class="btn s" data-a="delfilme" data-f="${id}">${S.confirmar==="f"+id?"Confirmar remoção":"Remover este filme que cadastrei"}</button></div>`:""}
+  </div></div>
+  ${secao("Suas resenhas",rs.length?`<div class="pilha">${rs.map(r=>resenhaHTML(r,false)).join("")}</div>`:vazioHTML("Sem resenhas por enquanto."))}
+  ${secao("Parecidos",`<div class="fileira">${sim.map(o=>cartao(o)).join("")}</div>`)}`;
+};
+
+V.diario = () => {
+  const l=S.eu.diario.filter(e=>POR.has(e.f)).sort((a,b)=>b.d.localeCompare(a.d)||b.ts-a.ts);
+  const meses={};for(const e of l)(meses[e.d.slice(0,7)]??=[]).push(e);
+  return `<section><h1>Diário</h1><p class="sub">Cada sessão vira um canhoto. Para registrar uma, abra o filme ou use o botão.</p><div><button class="btn p" data-a="escolhersessao">Registrar sessão</button></div></section>
+  ${l.length?Object.entries(meses).map(([m,es])=>secao(`${["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"][+m.slice(5)-1]} ${m.slice(0,4)}`,
+    `<div class="pilha">${es.map(e=>{const f=POR.get(e.f);return `<article class="canhoto"><div class="dia"><b>${+e.d.slice(8)}</b><span class="mono">${MESES[+e.d.slice(5,7)-1]}</span></div><div class="corpo"><div class="mini">${poster(f)}</div><div class="txt">
+      <h3><a href="#filme-${f.id}" style="text-decoration:none">${esc(f.t)}</a></h3><div class="linha"><span class="estrelas">${estrelas(e.n)||""}</span>${e.r?'<span class="mono">revisão</span>':""}${e.s?'<span class="mono">com spoilers</span>':""}</div>
+      ${e.t?`<p class="texto">${esc(e.t)}</p>`:""}<div class="linha"><button class="btn s" data-a="sessao" data-f="${f.id}" data-k="${e.k}">Editar</button><button class="btn s" data-a="delsessao" data-k="${e.k}">${S.confirmar==="s"+e.k?"Confirmar exclusão":"Excluir"}</button></div></div></div></article>`}).join("")}</div>`,`<span class="mono">${plural(es.length,"sessão","sessões")}</span>`)).join("")
+  :vazioHTML("Seu diário está vazio. O primeiro canhoto aparece aqui quando você registrar uma sessão.")}`;
+};
+
+function cartaoLista(l,u){
+  return `<a class="cartao-lista" href="#lista-${l.k}"><h3>${esc(l.nome)}</h3><span class="mono">${nomeSpan(u)} · ${plural(l.filmes.length,"filme","filmes")}</span>
+  <div class="capas">${l.filmes.filter(i=>POR.has(i)).slice(0,5).map(i=>poster(POR.get(i),false)).join("")}</div>${l.desc?`<p class="sub">${esc(l.desc)}</p>`:""}</a>`;
+}
+V.listas = () => {
+  const outras=[];for(const [u,d] of todos())if(u!==S.uid)for(const l of d.listas)if(l.filmes.length)outras.push([l,u]);
+  return `<section><div class="cab"><h1>Listas</h1><button class="btn p" data-a="novalista">Criar lista</button></div>
+  ${S.eu.listas.length?`<div class="listas">${S.eu.listas.map(l=>cartaoLista(l,S.uid)).join("")}</div>`:vazioHTML("Você ainda não tem listas. Que tal “Para chorar no domingo” ou “Meu top 10 nacional”?")}</section>
+  ${outras.length?secao("De outras pessoas",`<div class="listas">${outras.sort((a,b)=>b[0].ts-a[0].ts).map(p=>cartaoLista(...p)).join("")}</div>`):""}`;
+};
+V.lista = k => {
+  for(const [u,d] of todos()){const l=d.listas.find(l=>l.k===k);if(!l)continue;
+    const dono=u===S.uid, fs=l.filmes.filter(i=>POR.has(i)), n=fs.filter(i=>meu(i).v).length;
+    return `<section><a href="#listas">← Todas as listas</a><div class="cab"><h1>${esc(l.nome)}</h1>${dono?`<div class="linha"><button class="btn p" data-a="addnalista" data-k="${k}">+ Adicionar filme</button><button class="btn" data-a="novalista" data-k="${k}">Editar</button><button class="btn" data-a="dellista" data-k="${k}">${S.confirmar==="l"+k?"Confirmar exclusão":"Excluir"}</button></div>`:""}</div>
+    <p class="mono">Lista de ${nomeSpan(u)}</p>${l.desc?`<p class="sub">${esc(l.desc)}</p>`:""}
+    ${fs.length?`<p class="sub">Você viu ${n} de ${fs.length}.</p><div class="barra"><i style="width:${n/fs.length*100}%"></i></div>
+    <div class="grade">${fs.map((i,p)=>`<div class="cartao">${poster(POR.get(i))}<div class="meta-c">${l.rank?`<b>${p+1}º</b>`:""}${meu(i).v?"<span>✓ visto</span>":""}${dono?`<button class="btn s" data-a="mover" data-k="${k}" data-f="${i}" data-d="-1" aria-label="Mover para antes" ${p?"":"disabled"}>←</button><button class="btn s" data-a="mover" data-k="${k}" data-f="${i}" data-d="1" aria-label="Mover para depois" ${p<fs.length-1?"":"disabled"}>→</button><button class="btn s" data-a="tirar" data-k="${k}" data-f="${i}" aria-label="Remover da lista">✕</button>`:""}</div></div>`).join("")}</div>`:vazioHTML("Lista vazia.")}</section>`;
+  }
+  return vazioHTML("Lista não encontrada.",`<a class="btn" href="#listas">Ver listas</a>`);
+};
+
+function candidatos(){const o=S.sort;return CAT.filter(f=>{const x=meu(f.id);return (o.fonte==="fila"?x.q:o.fonte==="naovistos"?!x.v:true)&&(!o.g||f.g.includes(o.g))&&(!o.max||(f.m&&f.m<=+o.max))})}
+V.sorteio = () => {
+  const o=S.sort, c=candidatos(), r=o.res&&POR.get(o.res), ia=S.ia;
+  return `<section><h1>O que ver hoje?</h1><p class="sub">Escolha os limites e deixe a sorte decidir.</p>
+  <div class="linha"><label class="campo">Sortear entre<select id="sf" data-s="fonte">${opcoes([["naovistos","Filmes que não vi"],["fila","Minha fila"],["todos","Todos os filmes"]],o.fonte)}</select></label>
+  <label class="campo">Gênero<select id="sg" data-s="g">${opcoes([["","Qualquer um"],...GENEROS.map(g=>[g,g])],o.g)}</select></label>
+  <label class="campo">Duração<select id="sm" data-s="max">${opcoes([["","Sem limite"],[100,"Até 1h40"],[120,"Até 2h"],[150,"Até 2h30"]],o.max)}</select></label></div>
+  <div class="sorteio"><div id="palco">${r?poster(r):'<div class="slot" style="display:grid;place-items:center;font:900 5rem var(--f-display)">?</div>'}</div>
+  <div class="pilha">${r&&!o.girando?`<h2>${esc(r.t)}</h2><p class="mono">${r.a} · ${esc(r.d)} · ${r.m} min</p><p class="sub">${esc(r.s)}</p><div class="linha"><a class="btn" href="#filme-${r.id}">Abrir ficha</a></div>`:""}
+  <p class="mono">${plural(c.length,"filme no sorteio","filmes no sorteio")}</p><div><button class="btn p" data-a="sortear" ${c.length&&!o.girando?"":"disabled"}>${r?"Sortear de novo":"Sortear filme"}</button></div></div></div></section>
+  `;
+};
+
+function estatisticas(){
+  const meus=vistos(S.eu), ano=hoje().slice(0,4), sess=S.eu.diario.filter(e=>e.d.startsWith(ano));
+  const mins=meus.reduce((a,f)=>a+f.m,0), notas=Object.entries(S.eu.filmes).filter(([i,x])=>x.n&&POR.has(i)).map(([,x])=>x.n);
+  return {meus,ano,sess,mins,notas};
+}
+V.perfil = () => {
+  const {meus,ano,sess,mins,notas}=estatisticas(), meta=S.eu.meta;
+  const dist=[1,2,3,4,5,6,7,8,9,10].map(i=>[i%2?"":String(i/2),notas.filter(n=>n===i/2).length,num(i/2)+" estrelas"]);
+  const porMes=MESES.map((m,i)=>[m[0].toUpperCase(),sess.filter(e=>+e.d.slice(5,7)===i+1).length,m+" "+ano]);
+  const decs=contar(meus.filter(f=>f.a).map(f=>String(Math.floor(f.a/10)*10))).sort((a,b)=>a[0]-b[0]).map(([d,v])=>[d,v,"Anos "+d]);
+  return `<section><h1>Meu perfil</h1><div class="numeros"><div><b>${meus.length}</b><span>filmes vistos</span></div><div><b>${Math.round(mins/60)}</b><span>horas de cinema</span></div><div><b>${notas.length}</b><span>notas dadas</span></div><div><b>${S.eu.diario.filter(e=>e.t).length}</b><span>resenhas</span></div></div></section>
+  ${secao("Meus quatro favoritos",`<div class="favs">${[0,1,2,3].map(i=>{const f=POR.get(S.eu.fav[i]);return f?`<div class="cartao">${poster(f)}<button class="btn s" data-a="fav" data-i="${i}">Trocar</button></div>`:`<div class="cartao"><button class="slot" data-a="fav" data-i="${i}" aria-label="Escolher favorito ${i+1}">+</button></div>`}).join("")}</div>`)}
+  ${secao(`Meta de ${ano}`,`${meta?`<p><b>${sess.length}</b> de ${meta} sessões. ${sess.length>=meta?"Meta cumprida!":`Faltam ${meta-sess.length}.`}</p><div class="barra"><i style="width:${Math.min(100,sess.length/meta*100)}%"></i></div>`:'<p class="sub">Defina quantas sessões quer registrar no ano.</p>'}
+    <div class="linha"><input type="number" id="meta" min="1" max="2000" value="${meta||""}" placeholder="Ex.: 52" aria-label="Meta de sessões" style="width:120px"><button class="btn" data-a="meta">Salvar meta</button></div>`)}
+  <div class="duas"><div class="painel"><h3>Como você dá notas</h3>${colunas(dist,["filme","filmes"])}</div>
+  <div class="painel"><h3>Sessões por mês em ${ano}</h3>${colunas(porMes,["sessão","sessões"])}</div>
+  <div class="painel"><h3>Gêneros mais vistos</h3>${barras(contar(meus.flatMap(f=>f.g)).slice(0,7))}</div>
+  <div class="painel"><h3>Direções mais vistas</h3>${barras(contar(meus.map(f=>f.d).filter(Boolean)).slice(0,7))}</div>
+  <div class="painel"><h3>Países</h3>${barras(contar(meus.map(f=>f.p).filter(Boolean)).slice(0,7))}</div>
+  <div class="painel"><h3>Décadas</h3>${decs.length?colunas(decs,["filme","filmes"]):'<p class="sub">Marque filmes como vistos para preencher.</p>'}</div></div>`;
+};
+
+/* ---------- renderização ---------- */
+function rota(){const h=location.hash.slice(1)||"inicio";const m=h.match(/^(filme|lista)-(.+)$/);return m?[m[1],m[2]]:[V[h]&&h!=="filme"&&h!=="lista"?h:"inicio"]}
+function render(){
+  montarCatalogo();
+  const [v,arg]=rota(), a=document.activeElement, foco=a&&a.id&&$("#main").contains(a)?{id:a.id,s:a.selectionStart,e:a.selectionEnd,val:a.value}:null;
+  const rolagens=[...document.querySelectorAll(".fileira")].map(e=>e.scrollLeft);
+  $("#main").innerHTML=V[v](arg);
+  document.querySelectorAll(".fileira").forEach((e,i)=>e.scrollLeft=rolagens[i]||0);
+  if(foco){const n=document.getElementById(foco.id);if(n){if(n.id==="meta")n.value=foco.val;n.focus({preventScroll:true});try{n.setSelectionRange(foco.s,foco.e)}catch{}}}
+  const atual={filme:"filmes",lista:"listas"}[v]||v;
+  document.querySelectorAll("#nav a").forEach(l=>l.getAttribute("href")==="#"+atual?l.setAttribute("aria-current","page"):l.removeAttribute("aria-current"));
+  $("#rodape").textContent="Suas notas, resenhas e listas ficam salvas só neste navegador. Limpar os dados do navegador apaga tudo.";
+  observarCapas();
+}
+/* ---------- salvar ---------- */
+const pode = () => true;
+function guardarDoTMDB(d){
+  const usados=new Set([...Object.keys(d.filmes).filter(i=>{const x=d.filmes[i];return x.n||x.c||x.v||x.q}),...d.diario.map(e=>e.f),...d.listas.flatMap(l=>l.filmes),...d.fav]);
+  d.extras=d.extras.filter(f=>!f.id.startsWith("tmdb-")||usados.has(f.id));
+  const tem=new Set(d.extras.map(f=>f.id));
+  for(const id of usados){const f=TMDB.get(id);if(f&&!f.parcial&&!tem.has(id))d.extras.push({...f})}
+}
+function mudar(fn,msg){
+  const novo=structuredClone(S.eu);fn(novo);guardarDoTMDB(novo);
+  try{localStorage.setItem("meia-entrada",JSON.stringify(novo))}
+  catch{toast("O navegador não conseguiu salvar. Verifique o espaço e se não está em janela anônima.");return false}
+  S.eu=novo;S.confirmar="";render();if(msg)toast(msg);return true;
+}
+const garantir = (d,id) => d.filmes[id]??={n:0,c:false,v:false,q:false};
+
+/* ---------- janelas ---------- */
+const dlg=$("#dlg");let aoEnviar=null;
+function abrir(html,enviar){dlg.innerHTML=`<form id="fm" novalidate>${html}</form>`;aoEnviar=enviar;if(!dlg.open)dlg.showModal()}
+const botoes = r => `<div class="linha" style="justify-content:flex-end"><button type="button" class="btn" data-a="fechar">Cancelar</button>${r?`<button type="submit" class="btn p">${r}</button>`:""}</div>`;
+function dlgSessao(fid,k){
+  if(!pode())return;
+  const f=POR.get(fid), e=S.eu.diario.find(e=>e.k===k), x=meu(fid);
+  let nota=e?e.n:x.n;
+  abrir(`<h2>${esc(f.t)}</h2><label class="campo">Quando você assistiu<input type="date" id="d-data" value="${e?e.d:hoje()}" max="${hoje()}" required></label>
+   <div id="d-nota">${seletor(nota,"notadlg")}</div>
+   <label class="campo">Resenha (opcional)<textarea id="d-texto" rows="5" maxlength="3000" placeholder="O que ficou com você depois dos créditos?">${esc(e?.t)}</textarea></label>
+   <label class="check"><input type="checkbox" id="d-spoiler" ${e?.s?"checked":""}>Contém spoilers</label>
+   <label class="check"><input type="checkbox" id="d-rev" ${(e?e.r:S.eu.diario.some(y=>y.f===fid))?"checked":""}>Já tinha visto antes</label>
+   <label class="check"><input type="checkbox" id="d-curtir" ${x.c?"checked":""}>Curti este filme</label>
+   <p class="mono" id="d-erro" hidden>Escolha uma data válida, até hoje.</p>${botoes("Salvar sessão")}`,()=>{
+    const d=$("#d-data").value;if(!d||d>hoje()){$("#d-erro").hidden=false;return}
+    const n=+$("#d-nota .trilho").dataset.valor;
+    const reg={k:e?e.k:novaChave(),f:fid,d,n,r:$("#d-rev").checked,t:$("#d-texto").value.trim(),s:$("#d-spoiler").checked,ts:e?e.ts:Date.now()};
+    const curt=$("#d-curtir").checked;
+    if(mudar(m=>{const i=m.diario.findIndex(y=>y.k===reg.k);i<0?m.diario.push(reg):m.diario[i]=reg;const z=garantir(m,fid);z.v=true;z.q=false;z.c=curt;if(n)z.n=n},"Sessão salva"))dlg.close();
+  });
+}
+function escolher(titulo,aoEscolher){
+  const item=f=>`<button type="button" class="btn" style="justify-content:space-between;text-align:left" data-a="escolhido" data-f="${f.id}"><span>${esc(f.t)}</span><span class="mono">${f.a||""}</span></button>`;
+  const locais=q=>{const s=slug(q);return CAT.filter(f=>!s||slug(f.t+" "+f.o+" "+f.d).includes(s)).sort((a,b)=>a.t.localeCompare(b.t,"pt-BR")).slice(0,30)};
+  abrir(`<h2>${titulo}</h2><input type="search" id="d-busca" placeholder="Buscar no catálogo e no TMDB" aria-label="Buscar filme" autofocus><div class="pilha" id="d-res">${locais("").map(item).join("")}</div>${botoes("")}`,()=>{});
+  let t,vez=0;
+  $("#d-busca").oninput=e=>{
+    const q=e.target.value.trim(),minha=++vez,l=locais(q);clearTimeout(t);
+    const pintar=extra=>{const r=$("#d-res");if(r&&minha===vez)r.innerHTML=l.map(item).join("")+extra};
+    pintar(q.length>1?"<p class='mono'>Buscando no TMDB…</p>":(l.length?"":"<p>Nenhum filme encontrado.</p>"));
+    if(q.length>1)t=setTimeout(async()=>{
+      try{const d=await api({acao:"buscar",q});const ids=new Set(l.map(f=>f.id));const novos=d.filmes.map(registrar).filter(f=>!ids.has(f.id));montarCatalogo();pintar(novos.map(item).join("")||(l.length?"":"<p>Nenhum filme encontrado.</p>"))}
+      catch(err){pintar(`<p>${esc(mensagem(err.message))}</p>`)}
+    },350);
+  };
+  dlg._escolher=async id=>{
+    if(id.startsWith("tmdb-")&&!S.eu.extras.some(f=>f.id===id)){
+      try{await carregarFilme(id);montarCatalogo()}catch(err){return toast(mensagem(err.message))}
+    }
+    aoEscolher(id);
+  };
+}
+function dlgLista(k,primeiro){
+  if(!pode())return;
+  const l=S.eu.listas.find(l=>l.k===k);
+  abrir(`<h2>${l?"Editar lista":"Nova lista"}</h2><label class="campo">Nome<input type="text" id="d-nome" maxlength="80" value="${esc(l?.nome)}" autofocus></label>
+  <label class="campo">Descrição (opcional)<textarea id="d-desc" rows="2" maxlength="300">${esc(l?.desc)}</textarea></label>
+  <label class="check"><input type="checkbox" id="d-rank" ${l?.rank?"checked":""}>Lista numerada (ranking)</label><p class="mono" id="d-erro" hidden>Dê um nome à lista.</p>${botoes(l?"Salvar lista":"Criar lista")}`,()=>{
+    const nome=$("#d-nome").value.trim();if(!nome){$("#d-erro").hidden=false;return}
+    const desc=$("#d-desc").value.trim(),rank=$("#d-rank").checked,nk=l?l.k:novaChave();
+    if(mudar(m=>{const y=m.listas.find(y=>y.k===nk);if(y)Object.assign(y,{nome,desc,rank});else m.listas.unshift({k:nk,nome,desc,rank,ts:Date.now(),filmes:primeiro?[primeiro]:[]})},l?"Lista salva":"Lista criada")){dlg.close();location.hash="lista-"+nk}
+  });
+}
+function dlgEmLista(fid){
+  if(!pode())return;
+  if(!S.eu.listas.length)return dlgLista(null,fid);
+  abrir(`<h2>Adicionar a uma lista</h2>${S.eu.listas.map(l=>`<label class="check"><input type="checkbox" id="l-${l.k}" value="${l.k}" ${l.filmes.includes(fid)?"checked":""}>${esc(l.nome)}</label>`).join("")}
+  <div><button type="button" class="link" data-a="novacom" data-f="${fid}">+ Nova lista com este filme</button></div>${botoes("Salvar")}`,()=>{
+    const m2=new Set([...dlg.querySelectorAll("input:checked")].map(i=>i.value));
+    if(mudar(m=>{for(const l of m.listas){const tem=l.filmes.includes(fid);if(m2.has(l.k)&&!tem)l.filmes.push(fid);if(!m2.has(l.k)&&tem)l.filmes=l.filmes.filter(i=>i!==fid)}},"Listas atualizadas"))dlg.close();
+  });
+}
+function dlgFilme(){
+  if(!pode())return;
+  abrir(`<h2>Cadastrar filme</h2><label class="campo">Título<input type="text" id="c-t" maxlength="120" autofocus></label>
+  <div class="linha"><label class="campo">Ano<input type="number" id="c-a" min="1888" max="2035" style="width:110px"></label><label class="campo">Duração (min)<input type="number" id="c-m" min="1" max="1000" style="width:130px"></label></div>
+  <label class="campo">Direção<input type="text" id="c-d" maxlength="120"></label><label class="campo">País<input type="text" id="c-p" maxlength="60"></label>
+  <fieldset class="linha" style="border:1px solid var(--line);border-radius:8px"><legend>Gêneros (até 4)</legend>${GENEROS.map(g=>`<label class="check"><input type="checkbox" id="g-${slug(g)}" value="${g}">${g}</label>`).join("")}</fieldset>
+  <label class="campo">Sinopse (opcional)<textarea id="c-s" rows="3" maxlength="600"></textarea></label><p class="mono" id="d-erro" hidden></p>${botoes("Cadastrar filme")}`,()=>{
+    const t=$("#c-t").value.trim(),a=+$("#c-a").value,er=m=>{const p=$("#d-erro");p.textContent=m;p.hidden=false};
+    if(!t||a<1888||a>2035)return er("Informe o título e um ano entre 1888 e 2035.");
+    if(CAT.some(f=>slug(f.t)===slug(t)&&f.a===a))return er("Esse filme já está no catálogo.");
+    const f={id:"x-"+novaChave(),t,o:t,a,d:$("#c-d").value.trim(),p:$("#c-p").value.trim(),m:Math.max(0,+$("#c-m").value||0),g:[...dlg.querySelectorAll("fieldset input:checked")].map(i=>i.value).slice(0,4),s:$("#c-s").value.trim()};
+    if(mudar(m=>m.extras.push(f),"Filme cadastrado")){dlg.close();location.hash="filme-"+f.id}
+  });
+}
+
+/* ---------- sorteio e dica ---------- */
+function sortear(){
+  const c=candidatos();if(!c.length)return;
+  const outros=c.filter(f=>f.id!==S.sort.res), final=(outros.length?outros:c)[Math.floor(Math.random()*(outros.length||c.length))];
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches||c.length<3){S.sort.res=final.id;return render()}
+  S.sort.girando=true;render();let i=0;
+  const passo=()=>{const p=$("#palco");if(++i<16){if(p)p.innerHTML=poster(c[Math.floor(Math.random()*c.length)],false);setTimeout(passo,60+i*i)}else{S.sort.girando=false;S.sort.res=final.id;render()}};passo();
+}
+/* ---------- eventos ---------- */
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-a]");if(!b)return;
+  const d=b.dataset,a=d.a,[v,arg]=rota();
+  const duas=(chave,fn)=>{if(!pode())return;if(S.confirmar===chave)fn();else{S.confirmar=chave;render()}};
+  ({
+    fechar:()=>dlg.close(),
+    nota:()=>{const n=+d.n;mudar(m=>{const x=garantir(m,arg);x.n=x.n===n?0:n;if(x.n){x.v=true;x.q=false}})},
+    notadlg:()=>{const t=b.closest(".trilho"),n=+t.dataset.valor===+d.n?0:+d.n;t.dataset.valor=n;t.style.setProperty("--p",n*20+"%");t.parentElement.querySelector(".rot").textContent=n?num(n):"sem nota"},
+    alt:()=>mudar(m=>{const x=garantir(m,arg);x[d.c]=!x[d.c];if(d.c==="v"&&x.v)x.q=false}),
+    sessao:()=>dlgSessao(d.f,d.k),
+    escolhersessao:()=>escolher("Qual filme você viu?",id=>dlgSessao(id)),
+    delsessao:()=>duas("s"+d.k,()=>mudar(m=>m.diario=m.diario.filter(e=>e.k!==d.k),"Sessão excluída")),
+    emlista:()=>dlgEmLista(d.f),
+    novacom:()=>dlgLista(null,d.f),
+    novalista:()=>dlgLista(d.k),
+    dellista:()=>duas("l"+d.k,()=>{if(mudar(m=>m.listas=m.listas.filter(l=>l.k!==d.k),"Lista excluída"))location.hash="listas"}),
+    addnalista:()=>escolher("Adicionar à lista",id=>{if(mudar(m=>{const l=m.listas.find(l=>l.k===d.k);if(l&&!l.filmes.includes(id))l.filmes.push(id)},"Filme adicionado"))dlg.close()}),
+    tirar:()=>mudar(m=>{const l=m.listas.find(l=>l.k===d.k);l.filmes=l.filmes.filter(i=>i!==d.f)}),
+    mover:()=>mudar(m=>{const l=m.listas.find(l=>l.k===d.k),i=l.filmes.indexOf(d.f),j=i+ +d.d;if(i>=0&&j>=0&&j<l.filmes.length)[l.filmes[i],l.filmes[j]]=[l.filmes[j],l.filmes[i]]}),
+    escolhido:()=>dlg._escolher(d.f),
+    fav:()=>escolher("Escolha um favorito",id=>{if(mudar(m=>{for(let i=0;i<4;i++)m.fav[i]=m.fav[i]===id?"":(m.fav[i]||"");m.fav[+d.i]=id}))dlg.close()}),
+    meta:()=>{const n=Math.floor(+$("#meta").value);if(n<1||n>2000)return toast("Informe um número de 1 a 2000.");document.activeElement.blur();mudar(m=>m.meta=n,"Meta salva")},
+    apoiar:()=>mudar(m=>{m.apoios=m.apoios.includes(d.id)?m.apoios.filter(i=>i!==d.id):[...m.apoios,d.id]}),
+    spoiler:()=>{S.spoilers.add(d.id);render()},
+    novofilme:dlgFilme,
+    delfilme:()=>duas("f"+d.f,()=>{if(mudar(m=>{m.extras=m.extras.filter(f=>f.id!==d.f);delete m.filmes[d.f];m.diario=m.diario.filter(e=>e.f!==d.f);for(const l of m.listas)l.filmes=l.filmes.filter(i=>i!==d.f);m.fav=m.fav.map(i=>i===d.f?"":i)},"Filme removido"))location.hash="filmes"}),
+    limparf:()=>{S.busca=null;Object.assign(S.f,{q:"",g:"",dec:"",pais:"",st:""});render()},
+    genero:()=>{S.busca=null;Object.assign(S.f,{q:"",g:d.g,dec:"",pais:"",st:""});location.hash="filmes"},
+    verbr:()=>{S.busca=null;Object.assign(S.f,{q:"",g:"",dec:"",pais:"Brasil",st:""});location.hash="filmes"},
+    sortear,
+    denovo:()=>{delete S.falha[d.f];render()},
+    mais:()=>buscar(S.busca.q,S.busca.pagina+1),
+    rebuscar:()=>buscar(S.f.q.trim(),1),
+    repopular:()=>{S.pop=null;render()}
+  })[a]?.();
+});
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.dataset.f&&t.closest("#main")){S.f[t.dataset.f]=t.value;if(t.dataset.f==="q")agendarBusca();atualizarGrade()}
+  if(t.dataset.s){S.sort[t.dataset.s]=t.value;S.sort.res=null;render()}
+});
+/* prévia das estrelas ao passar o mouse */
+document.addEventListener("pointerover",e=>{const b=e.target.closest(".trilho button");if(b&&e.pointerType==="mouse")b.closest(".trilho").style.setProperty("--p",b.dataset.n*20+"%")});
+document.addEventListener("pointerout",e=>{const t=e.target.closest(".trilho");if(t&&!t.contains(e.relatedTarget))t.style.setProperty("--p",t.dataset.valor*20+"%")});
+document.addEventListener("submit",e=>{e.preventDefault();aoEnviar?.()});
+dlg.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("input:not([type=checkbox])")){e.preventDefault();if(e.target.id!=="d-busca")aoEnviar?.()}});
+dlg.addEventListener("click",e=>{const b=e.target.closest('button[type="submit"]');if(b){e.preventDefault();aoEnviar?.()}});
+addEventListener("hashchange",()=>{S.confirmar="";if(dlg.open)dlg.close();document.activeElement?.blur();render();scrollTo(0,0)});
+
+/* ---------- início ---------- */
+try{const t=localStorage.getItem("meia-entrada");if(t)S.eu=limpar(JSON.parse(t))}catch{}
+render();
+</script>
+</body>
+</html>
