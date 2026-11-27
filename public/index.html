@@ -140,6 +140,8 @@ a.poster:hover{transform:translateY(-4px)}
 .opcao img{width:100%;height:100%;object-fit:cover;display:block}
 .opcao[aria-pressed="true"]{border-color:var(--accent)}
 input[type=file]{max-width:100%}
+input[type=email],input[type=password]{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 11px;max-width:100%;min-width:0}
+.conta{max-width:420px;display:flex;flex-direction:column;gap:14px}
 .creditos{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .creditos img{height:14px}
 .slot{aspect-ratio:2/3;border:2px dashed var(--line);border-radius:6px;background:none;cursor:pointer;color:var(--muted);font-size:1.6rem}
@@ -171,7 +173,7 @@ footer{border-top:1px solid var(--line);padding-block:20px 32px}
 <header><div class="wrap">
   <a class="marca" href="#inicio"><i>½</i>Meia-Entrada</a>
   <nav id="nav" aria-label="Seções">
-    <a href="#inicio">Início</a><a href="#filmes">Filmes</a><a href="#diario">Diário</a><a href="#listas">Listas</a><a href="#sorteio">O que ver hoje</a><a href="#perfil">Meu perfil</a>
+    <a href="#inicio">Início</a><a href="#filmes">Filmes</a><a href="#diario">Diário</a><a href="#listas">Listas</a><a href="#sorteio">O que ver hoje</a><a href="#perfil">Meu perfil</a><a href="#conta" id="nav-conta">Entrar</a>
   </nav>
 </div></header>
 <div class="wrap"><main id="main"></main></div>
@@ -181,6 +183,7 @@ footer{border-top:1px solid var(--line);padding-block:20px 32px}
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" hidden></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.100.0/dist/umd/supabase.js"></script>
 <script>
 "use strict";
 /* ---------- catálogo ---------- */
@@ -278,7 +281,7 @@ const BASE = BASE_RAW.trim().split("\n").map(l=>{const [t,o,a,d,p,m,g,s]=l.split
 
 /* ---------- estado ---------- */
 const vazio = () => ({capas:{},v:1,filmes:{},diario:[],listas:[],fav:[],meta:0,extras:[],apoios:[]});
-const S = {uid:"local",eu:vazio(),busca:null,pop:null,falha:{},
+const S = {uid:"local",eu:vazio(),conta:{estado:"carregando",email:"",digitado:"",senha:"",erro:"",ocupado:false,sync:"",falha:"",local:null,adiar:false},busca:null,pop:null,falha:{},
   f:{q:"",g:"",dec:"",pais:"",st:"",ord:"ano-desc"}, sort:{fonte:"naovistos",g:"",max:"",res:null,girando:false},
   spoilers:new Set(), confirmar:""};
 
@@ -630,12 +633,13 @@ function render(){
   montarCatalogo();
   const [v,arg]=rota(), a=document.activeElement, foco=a&&a.id&&$("#main").contains(a)?{id:a.id,s:a.selectionStart,e:a.selectionEnd,val:a.value}:null;
   const rolagens=[...document.querySelectorAll(".fileira")].map(e=>e.scrollLeft);
-  $("#main").innerHTML=V[v](arg);
+  $("#main").innerHTML=(v!=="conta"?avisoConta():"")+V[v](arg);
+  $("#nav-conta").textContent=ativo?"Minha conta":"Entrar";
   document.querySelectorAll(".fileira").forEach((e,i)=>e.scrollLeft=rolagens[i]||0);
   if(foco){const n=document.getElementById(foco.id);if(n){if(n.id==="meta")n.value=foco.val;n.focus({preventScroll:true});try{n.setSelectionRange(foco.s,foco.e)}catch{}}}
   const atual={filme:"filmes",lista:"listas"}[v]||v;
   document.querySelectorAll("#nav a").forEach(l=>l.getAttribute("href")==="#"+atual?l.setAttribute("aria-current","page"):l.removeAttribute("aria-current"));
-  $("#rodape").textContent="Suas notas, resenhas e listas ficam salvas só neste navegador. Limpar os dados do navegador apaga tudo.";
+  $("#rodape").textContent=ativo?textoSync():"Sem entrar numa conta, suas notas, resenhas e listas ficam salvas só neste navegador.";
   observarCapas();
 }
 /* ---------- salvar ---------- */
@@ -644,14 +648,191 @@ function guardarDoTMDB(d){
   const usados=new Set([...Object.keys(d.filmes).filter(i=>{const x=d.filmes[i];return x.n||x.c||x.v||x.q}),...d.diario.map(e=>e.f),...d.listas.flatMap(l=>l.filmes),...d.fav,...Object.keys(d.capas)]);
   d.extras=d.extras.filter(f=>!f.id.startsWith("tmdb-")||usados.has(f.id));
   const tem=new Set(d.extras.map(f=>f.id));
-  for(const id of usados){const f=TMDB.get(id);if(f&&!f.parcial&&!tem.has(id))d.extras.push({...f})}
+  for(const id of usados){if(tem.has(id)||!String(id).startsWith("tmdb-"))continue;
+    const c=TMDB.get(id),f=c&&!c.parcial?c:S.eu.extras.find(x=>x.id===id);if(f){const {parcial,dono,...limpo}=f;d.extras.push(limpo)}}
 }
 function mudar(fn,msg){
   const novo=structuredClone(S.eu);fn(novo);guardarDoTMDB(novo);
-  try{localStorage.setItem("meia-entrada",JSON.stringify(novo))}
-  catch{toast("O navegador não conseguiu salvar. Verifique o espaço e se não está em janela anônima.");return false}
-  S.eu=novo;S.confirmar="";render();if(msg)toast(msg);return true;
+  const anterior=S.eu;S.eu=novo;
+  if(ativo){pendente=true;versao++;S.conta.sync="pendente"}
+  /* com conta, o servidor guarda os dados mesmo que a cópia local falhe */
+  if(!guardarLocal()&&!ativo){S.eu=anterior;toast("O navegador não conseguiu salvar. Verifique o espaço e se não está em janela anônima.");return false}
+  if(ativo)agendarSync(800);
+  S.confirmar="";render();if(msg)toast(msg);return true;
 }
+
+/* ---------- conta e banco de dados ---------- */
+const CHAVE_LOCAL="meia-entrada", CHAVE_ULTIMA="meia-entrada-ultima-conta", chaveConta=u=>"meia-entrada-conta-"+u;
+let nuvem=null, ativo=null, sessao=null, base=null, origem=vazio(), pendente=false, versao=0, rodando=null, tSync;
+const ler=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const gravar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+const apagar=k=>{try{localStorage.removeItem(k)}catch{}};
+/* "origem" é a última cópia igual à do servidor; serve para saber o que mudou em cada lado */
+const guardarLocal=()=>ativo?gravar(chaveConta(ativo),{dados:S.eu,base,pendente,origem:pendente?origem:undefined}):gravar(CHAVE_LOCAL,S.eu);
+const temDados=d=>Object.values(d.filmes).some(x=>x.n||x.c||x.v||x.q)||d.diario.length>0||d.listas.length>0||d.fav.some(Boolean)||d.extras.length>0||Object.keys(d.capas).length>0||d.meta>0;
+/* junta dois conjuntos de registros; em caso de diferença, vale o primeiro */
+function mesclar(a,b){
+  const r=structuredClone(a);
+  for(const [id,y] of Object.entries(b.filmes)){const x=r.filmes[id];
+    if(!x)r.filmes[id]={...y};else{x.n=x.n||y.n;x.c=x.c||y.c;x.v=x.v||y.v;x.q=(x.q||y.q)&&!x.v}}
+  const unir=(l1,l2,k)=>{const t=new Set(l1.map(i=>i[k]));return [...l1,...l2.filter(i=>!t.has(i[k]))]};
+  r.diario=unir(r.diario,b.diario,"k");r.extras=unir(r.extras,b.extras,"id");
+  r.listas=unir(r.listas,b.listas,"k").map(l=>{const o=b.listas.find(y=>y.k===l.k);return o?{...l,filmes:[...new Set([...l.filmes,...o.filmes])]}:l});
+  r.fav=[0,1,2,3].map(i=>r.fav[i]||(r.fav.includes(b.fav[i])?"":b.fav[i])||"");
+  r.meta=r.meta||b.meta;r.capas={...b.capas,...r.capas};
+  return r;
+}
+const texto=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort()):x);
+/* une as mudanças deste aparelho (l) e do servidor (r) a partir da cópia comum (o) */
+function unirMudancas(o,l,r){
+  o=limpar(o);l=limpar(l);r=limpar(r);
+  const escolher=(a,b,c)=>texto(b)!==texto(a)?b:c;
+  const campos=(a,b,c)=>Object.fromEntries(Object.keys(b).map(k=>[k,escolher(a[k],b[k],c[k])]));
+  const porChave=(a,b,c,k,combinar)=>{
+    const mapa=x=>new Map(x.map(i=>[i[k],i])),A=mapa(a),B=mapa(b),C=mapa(c);
+    const chaves=[...b.filter(i=>!C.has(i[k])),...c].map(i=>i[k]);
+    return chaves.map(id=>{const x=A.get(id),y=B.get(id),z=C.get(id);return x&&y&&z&&combinar?combinar(x,y,z):escolher(x,y,z)}).filter(Boolean);
+  };
+  const d=vazio(),nada={n:0,c:false,v:false,q:false};
+  for(const id of new Set([...Object.keys(l.filmes),...Object.keys(r.filmes)]))
+    d.filmes[id]=campos(o.filmes[id]||nada,l.filmes[id]||nada,r.filmes[id]||nada);
+  d.diario=porChave(o.diario,l.diario,r.diario,"k");
+  d.listas=porChave(o.listas,l.listas,r.listas,"k",campos);
+  d.extras=porChave(o.extras,l.extras,r.extras,"id");
+  d.fav=[0,1,2,3].map(i=>escolher(o.fav[i]||"",l.fav[i]||"",r.fav[i]||""));
+  d.meta=escolher(o.meta,l.meta,r.meta);
+  for(const id of new Set([...Object.keys(l.capas),...Object.keys(r.capas)])){const c=escolher(o.capas[id],l.capas[id],r.capas[id]);if(c)d.capas[id]=c}
+  return d;
+}
+function abrirPerfil(uid){
+  ativo=uid;
+  const c=ler(chaveConta(uid));
+  S.eu=c?limpar(c.dados):vazio();base=c?.base||null;pendente=!!c?.pendente;
+  origem=c?limpar(pendente?c.origem:c.dados):vazio();
+  gravar(CHAVE_ULTIMA,uid);
+  const l=ler(CHAVE_LOCAL);S.conta.local=l&&temDados(limpar(l))?limpar(l):null;
+}
+function abrirSemConta(){
+  ativo=null;base=null;origem=vazio();pendente=false;apagar(CHAVE_ULTIMA);
+  const l=ler(CHAVE_LOCAL);S.eu=l?limpar(l):vazio();S.conta.local=null;
+}
+function agendarSync(ms){clearTimeout(tSync);tSync=setTimeout(sincronizar,ms)}
+const erroBanco=e=>["42P01","PGRST205"].includes(e?.code)?"A tabela “perfis” não foi encontrada. Rode o arquivo supabase.sql no Supabase.":e?.code==="42501"?"O banco recusou o acesso. Confira as regras do arquivo supabase.sql.":"Sem conexão com o banco de dados. Vou tentar de novo.";
+function sincronizar(){
+  if(rodando)return rodando;
+  if(!nuvem||!ativo||sessao?.user.id!==ativo)return Promise.resolve();
+  const uid=ativo;
+  rodando=(async()=>{
+    S.conta.sync="salvando";S.conta.falha="";
+    try{
+      for(let volta=0;volta<5;volta++){
+        const {data:linha,error}=await nuvem.from("perfis").select("dados,atualizado_em").eq("id",uid).maybeSingle();
+        if(error)throw error;
+        if(ativo!==uid)return;
+        if(linha&&linha.atualizado_em!==base){
+          /* o servidor mudou, por exemplo em outro aparelho */
+          const remoto=limpar(linha.dados);
+          const d=pendente?unirMudancas(origem,S.eu,remoto):remoto;
+          if(pendente)guardarDoTMDB(d);
+          S.eu=d;origem=remoto;base=linha.atualizado_em;guardarLocal();
+        }
+        if(linha&&!pendente)break;
+        const enviado=structuredClone(S.eu),minha=versao,agora=new Date().toISOString();
+        const pedido=linha
+          ?nuvem.from("perfis").update({dados:enviado,atualizado_em:agora}).eq("id",uid).eq("atualizado_em",base)
+          :nuvem.from("perfis").insert({id:uid,dados:enviado,atualizado_em:agora});
+        const r=await pedido.select("atualizado_em");
+        if(r.error&&r.error.code!=="23505")throw r.error;
+        if(ativo!==uid)return;
+        if(r.error||!r.data.length)continue; /* alguém salvou no meio: tenta de novo */
+        base=r.data[0].atualizado_em;origem=enviado;pendente=versao!==minha;guardarLocal();
+        if(!pendente)break;
+      }
+      S.conta.sync=pendente?"pendente":"salvo";
+      if(pendente)agendarSync(3000);
+    }catch(e){S.conta.sync="erro";S.conta.falha=erroBanco(e);agendarSync(30000)}
+  })().finally(()=>{rodando=null;if(!dlg.open)render()});
+  return rodando;
+}
+const textoSync=()=>({salvando:"Sincronizando com sua conta…",salvo:"Tudo salvo na sua conta.",pendente:"Há alterações esperando para serem enviadas.",erro:S.conta.falha})[S.conta.sync]||"Aguardando conexão. As alterações ficam neste navegador até serem enviadas.";
+function avisoConta(){
+  const c=S.conta;
+  if(ativo&&c.sync==="erro")return `<p class="aviso">${esc(c.falha)} <button class="link" data-a="sincronizar">Tentar agora</button></p>`;
+  if(ativo&&c.local&&!c.adiar&&c.sync==="salvo")return `<div class="aviso linha"><span>Há registros feitos sem conta neste navegador. Quer juntá-los à conta ${esc(c.email)}?</span><button class="btn p s" data-a="juntar">Juntar à minha conta</button><button class="btn s" data-a="adiar">Agora não</button></div>`;
+  return "";
+}
+function juntarLocal(){
+  const l=S.conta.local;if(!l)return;
+  if(mudar(d=>Object.assign(d,mesclar(d,l)),"Registros juntados à sua conta")){
+    if(guardarLocal())apagar(CHAVE_LOCAL);
+    S.conta.local=null;render();
+  }
+}
+const ERROS={email_address_not_authorized:"O Supabase tentou enviar um e-mail de confirmação. Desative “Confirm email” nas configurações de login.",invalid_credentials:"E-mail ou senha incorretos.",user_already_exists:"Esse e-mail já tem conta. Use o botão Entrar.",weak_password:"Escolha uma senha mais forte, com pelo menos 6 caracteres.",email_not_confirmed:"Esse e-mail ainda não foi confirmado. No Supabase, desative “Confirm email” e confirme o usuário.",signup_disabled:"A criação de contas está desativada no Supabase.",email_provider_disabled:"O login por e-mail está desativado no Supabase.",over_request_rate_limit:"Muitas tentativas. Espere alguns minutos.",over_email_send_rate_limit:"Limite de e-mails atingido. Desative “Confirm email” no Supabase.",email_address_invalid:"Use um endereço de e-mail válido."};
+async function autenticar(nova){
+  const c=S.conta;if(!nuvem||c.ocupado)return;
+  const email=c.digitado.trim(),password=c.senha;
+  if(!/^\S+@\S+\.\S+$/.test(email)||password.length<6){c.erro="Informe um e-mail válido e uma senha com pelo menos 6 caracteres.";return render()}
+  c.ocupado=true;c.erro="";render();
+  try{
+    const {data,error}=nova?await nuvem.auth.signUp({email,password}):await nuvem.auth.signInWithPassword({email,password});
+    if(error)c.erro=ERROS[error.code]||"Não consegui concluir. Confira a conexão e tente de novo.";
+    else if(!data.session)c.erro="Conta criada, mas o Supabase está pedindo confirmação por e-mail. Desative “Confirm email” nas configurações de login.";
+    else{c.senha="";entrou(data.session)}
+  }catch{c.erro="Não consegui falar com o Supabase. Tente de novo."}
+  c.ocupado=false;render();
+}
+function entrou(s){
+  sessao=s;S.conta.estado="dentro";S.conta.email=s.user.email||"";
+  if(ativo!==s.user.id){S.conta.adiar=false;abrirPerfil(s.user.id);if(dlg.open)dlg.close();render()}
+  sincronizar();
+}
+async function sair(){
+  await sincronizar();
+  if(pendente&&S.confirmar!=="sair"){S.confirmar="sair";return render()}
+  const uid=ativo,manter=pendente;
+  sessao=null;clearTimeout(tSync);
+  try{await nuvem.auth.signOut({scope:"local"})}catch{}
+  /* se tudo foi enviado, não deixa os dados da conta neste aparelho */
+  if(uid&&!manter)apagar(chaveConta(uid));
+  S.conta.estado="fora";S.conta.sync="";S.confirmar="";abrirSemConta();render();
+}
+V.conta = () => {
+  const c=S.conta;
+  if(c.estado==="carregando")return `<section><h1>Conta</h1><p class="mono">Conectando…</p></section>`;
+  if(c.estado==="indisponivel")return `<section class="conta"><h1>Conta</h1><p class="aviso">${esc(c.falha)}</p><div><button class="btn" data-a="reconectar">Tentar de novo</button></div></section>`;
+  if(c.estado==="dentro")return `<section class="conta"><h1>Minha conta</h1><p>Você entrou como <b style="overflow-wrap:anywhere">${esc(c.email)}</b>.</p><p class="sub">${esc(textoSync())}</p>
+    ${S.confirmar==="sair"?'<p class="aviso">Há alterações que ainda não foram enviadas. Elas ficam neste navegador até você entrar de novo.</p>':""}
+    <div class="linha"><button class="btn" data-a="sincronizar">Sincronizar agora</button><button class="btn" data-a="sair">${S.confirmar==="sair"?"Sair mesmo assim":"Sair"}</button></div></section>`;
+  return `<section class="conta"><h1>Entrar</h1><p class="sub">Com uma conta, seus registros ficam salvos no banco de dados e aparecem em qualquer aparelho.</p>
+    <form id="fconta" class="conta" novalidate><label class="campo">E-mail<input type="email" id="email" autocomplete="email" value="${esc(c.digitado)}"></label>
+    <label class="campo">Senha (mínimo de 6 caracteres)<input type="password" id="senha" autocomplete="current-password" value="${esc(c.senha)}"></label>
+    ${c.erro?`<p class="aviso" role="alert">${esc(c.erro)}</p>`:""}
+    <div class="linha"><button type="submit" class="btn p" ${c.ocupado?"disabled":""}>Entrar</button><button type="button" class="btn" data-a="criarconta" ${c.ocupado?"disabled":""}>Criar conta</button></div></form>
+    <p class="mono">Guarde sua senha: a recuperação por e-mail não está configurada.</p></section>`;
+};
+async function conectar(){
+  const c=S.conta, falhar=m=>{c.estado="indisponivel";c.falha=m;render()};
+  c.estado="carregando";
+  if(!window.supabase)return falhar("A biblioteca do Supabase não carregou. Confira a conexão e recarregue a página.");
+  let r,d;
+  try{r=await fetch("/api/config");d=await r.json()}catch{return falhar("Não consegui ler a configuração do banco de dados. Confira a conexão.")}
+  if(!r.ok)return falhar(({"sem-config":"Falta cadastrar SUPABASE_URL e SUPABASE_KEY na Cloudflare e publicar de novo.","chave-secreta":"A SUPABASE_KEY cadastrada não é a chave pública. Troque pela Publishable key e, se usou a chave secreta, gere outra no Supabase.","url-invalida":"A SUPABASE_URL não é um endereço válido."})[d.erro]||"Não consegui ler a configuração do banco de dados.");
+  try{
+    nuvem=window.supabase.createClient(d.url,d.key);
+    /* as chamadas ficam fora do retorno do evento para não travar a biblioteca */
+    nuvem.auth.onAuthStateChange((ev,s)=>setTimeout(()=>{
+      if(s)entrou(s);
+      else if(ev==="SIGNED_OUT"&&ativo){sessao=null;c.estado="fora";abrirSemConta();render()}
+    },0));
+    const {data}=await nuvem.auth.getSession();
+    if(data.session)entrou(data.session);
+    else{c.estado="fora";if(ativo)abrirSemConta();render()}
+  }catch{falhar("Não consegui falar com o Supabase. Confira a SUPABASE_URL.")}
+}
+addEventListener("online",()=>sincronizar());
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)sincronizar()});
+
 const garantir = (d,id) => d.filmes[id]??={n:0,c:false,v:false,q:false};
 
 /* ---------- janelas ---------- */
@@ -785,9 +966,9 @@ document.addEventListener("click",ev=>{
   const duas=(chave,fn)=>{if(!pode())return;if(S.confirmar===chave)fn();else{S.confirmar=chave;render()}};
   ({
     fechar:()=>dlg.close(),
-    nota:()=>{const n=+d.n;mudar(m=>{const x=garantir(m,arg);x.n=x.n===n?0:n;if(x.n){x.v=true;x.q=false}})},
+    nota:()=>{const n=meu(arg).n===+d.n?0:+d.n;mudar(m=>{const x=garantir(m,arg);x.n=n;if(n){x.v=true;x.q=false}})},
     notadlg:()=>{const t=b.closest(".trilho"),n=+t.dataset.valor===+d.n?0:+d.n;t.dataset.valor=n;t.style.setProperty("--p",n*20+"%");t.parentElement.querySelector(".rot").textContent=n?num(n):"sem nota"},
-    alt:()=>mudar(m=>{const x=garantir(m,arg);x[d.c]=!x[d.c];if(d.c==="v"&&x.v)x.q=false}),
+    alt:()=>{const valor=!meu(arg)[d.c];mudar(m=>{const x=garantir(m,arg);x[d.c]=valor;if(d.c==="v"&&valor)x.q=false})},
     sessao:()=>dlgSessao(d.f,d.k),
     escolhersessao:()=>escolher("Qual filme você viu?",id=>dlgSessao(id)),
     delsessao:()=>duas("s"+d.k,()=>mudar(m=>m.diario=m.diario.filter(e=>e.k!==d.k),"Sessão excluída")),
@@ -796,8 +977,8 @@ document.addEventListener("click",ev=>{
     novalista:()=>dlgLista(d.k),
     dellista:()=>duas("l"+d.k,()=>{if(mudar(m=>m.listas=m.listas.filter(l=>l.k!==d.k),"Lista excluída"))location.hash="listas"}),
     addnalista:()=>escolher("Adicionar à lista",id=>{if(mudar(m=>{const l=m.listas.find(l=>l.k===d.k);if(l&&!l.filmes.includes(id))l.filmes.push(id)},"Filme adicionado"))dlg.close()}),
-    tirar:()=>mudar(m=>{const l=m.listas.find(l=>l.k===d.k);l.filmes=l.filmes.filter(i=>i!==d.f)}),
-    mover:()=>mudar(m=>{const l=m.listas.find(l=>l.k===d.k),i=l.filmes.indexOf(d.f),j=i+ +d.d;if(i>=0&&j>=0&&j<l.filmes.length)[l.filmes[i],l.filmes[j]]=[l.filmes[j],l.filmes[i]]}),
+    tirar:()=>mudar(m=>{const l=m.listas.find(l=>l.k===d.k);if(l)l.filmes=l.filmes.filter(i=>i!==d.f)}),
+    mover:()=>mudar(m=>{const l=m.listas.find(l=>l.k===d.k);if(!l)return;const i=l.filmes.indexOf(d.f),j=i+ +d.d;if(i>=0&&j>=0&&j<l.filmes.length)[l.filmes[i],l.filmes[j]]=[l.filmes[j],l.filmes[i]]}),
     escolhido:()=>dlg._escolher(d.f),
     fav:()=>escolher("Escolha um favorito",id=>{if(mudar(m=>{for(let i=0;i<4;i++)m.fav[i]=m.fav[i]===id?"":(m.fav[i]||"");m.fav[+d.i]=id}))dlg.close()}),
     meta:()=>{const n=Math.floor(+$("#meta").value);if(n<1||n>2000)return toast("Informe um número de 1 a 2000.");document.activeElement.blur();mudar(m=>m.meta=n,"Meta salva")},
@@ -816,25 +997,36 @@ document.addEventListener("click",ev=>{
     denovo:()=>{delete S.falha[d.f];render()},
     mais:()=>buscar(S.busca.q,S.busca.pagina+1),
     rebuscar:()=>buscar(S.f.q.trim(),1),
+    entrar:()=>autenticar(false),
+    criarconta:()=>autenticar(true),
+    sair,
+    sincronizar:()=>sincronizar(),
+    juntar:juntarLocal,
+    adiar:()=>{S.conta.adiar=true;render()},
+    reconectar:()=>conectar(),
     repopular:()=>{S.pop=null;render()}
   })[a]?.();
 });
 document.addEventListener("input",e=>{
   const t=e.target;
   if(t.dataset.f&&t.closest("#main")){S.f[t.dataset.f]=t.value;if(t.dataset.f==="q")agendarBusca();atualizarGrade()}
+  if(t.id==="email")S.conta.digitado=t.value;
+  if(t.id==="senha")S.conta.senha=t.value;
   if(t.dataset.s){S.sort[t.dataset.s]=t.value;S.sort.res=null;render()}
 });
 /* prévia das estrelas ao passar o mouse */
 document.addEventListener("pointerover",e=>{const b=e.target.closest(".trilho button");if(b&&e.pointerType==="mouse")b.closest(".trilho").style.setProperty("--p",b.dataset.n*20+"%")});
 document.addEventListener("pointerout",e=>{const t=e.target.closest(".trilho");if(t&&!t.contains(e.relatedTarget))t.style.setProperty("--p",t.dataset.valor*20+"%")});
-document.addEventListener("submit",e=>{e.preventDefault();aoEnviar?.()});
+document.addEventListener("submit",e=>{e.preventDefault();if(e.target.id==="fconta")autenticar(false);else aoEnviar?.()});
 dlg.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("input:not([type=checkbox])")){e.preventDefault();if(e.target.id!=="d-busca")aoEnviar?.()}});
 dlg.addEventListener("click",e=>{const b=e.target.closest('button[type="submit"]');if(b){e.preventDefault();aoEnviar?.()}});
 addEventListener("hashchange",()=>{S.confirmar="";if(dlg.open)dlg.close();document.activeElement?.blur();render();scrollTo(0,0)});
 
 /* ---------- início ---------- */
-try{const t=localStorage.getItem("meia-entrada");if(t)S.eu=limpar(JSON.parse(t))}catch{}
+const ultima=ler(CHAVE_ULTIMA);
+if(typeof ultima==="string")abrirPerfil(ultima);else abrirSemConta();
 render();
+conectar();
 </script>
 </body>
 </html>
